@@ -217,6 +217,27 @@ const PrioritizationSpecies = (function () {
     'Meets EBP Standard': ['#e3f2fd', '#000000'],
     'Species Not in GoaT': ['#e0e0e0', '#000000'],
   };
+  /* IUCN_Category in the workbook's fills, so the Results tab and the workbook
+     colour a category alike (Fang, 2026-11-23; the page had coloured text only).
+     Pinned to IUCN_FILLS in generate_prioritization_tool.py by test_label_parity.py.
+     NE and blanks have no entry: the workbook leaves them unfilled. */
+  const FILL_IUCN = {
+    'EX': ['#b71c1c', '#ffffff'],
+    'EW': ['#c62828', '#ffffff'],
+    'RE': ['#8b0000', '#ffffff'],
+    'CR': ['#ffa500', '#000000'],
+    'EN': ['#ffc107', '#000000'],
+    'VU': ['#ffff00', '#000000'],
+    'NT': ['#fffacd', '#000000'],
+    'LC': ['#90ee90', '#000000'],
+    'DD': ['#d3d3d3', '#000000'],
+    'NOT_APPLICABLE': ['#d3d3d3', '#000000'],
+  };
+
+  function iucnFill(category) {
+    const entry = FILL_IUCN[String(category || '').trim().toUpperCase()];
+    return entry ? { fill: entry[0], ink: entry[1] } : null;
+  }
 
   function fill(kind, label) {
     const entry = (kind === 'tax' ? FILL_TAX : FILL_PROJ)[canon(kind, label)];
@@ -761,6 +782,9 @@ const PrioritizationSpecies = (function () {
 
     /** The workbook's {fill, ink} for a label, or null if it has none. */
     fill: fill,
+
+    /** The workbook's {fill, ink} for an IUCN category, or null (NE, blank). */
+    iucnFill: iucnFill,
 
     /** Today's name for a label, whatever its age (see LEGACY_TAX / LEGACY_PROJ). */
     canon: canon,

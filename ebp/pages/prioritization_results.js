@@ -179,6 +179,8 @@ const PrioritizationResults = (function () {
   .ebp-iucn.threat{color:var(--red,#e0736a);} .ebp-iucn.lc{color:var(--green-glow,#5fd39a);}
   .ebp-iucn.other{color:var(--paper-dim,#a6bcaf);}
   .ebp-iucn.none{color:var(--paper-mute,#6f8a7b); font-weight:400;}
+  .ebp-iucn.chip{display:inline-block; padding:2.5px 8px; border-radius:999px;
+    box-shadow:inset 0 0 0 1px rgba(18,33,26,.16);}
   .ebp-more{display:flex; justify-content:center; padding:12px; border-top:1px solid var(--line-soft,#1a2a20);}
   .ebp-more[hidden]{display:none;}
   .ebp-empty{padding:30px 16px; text-align:center; color:var(--paper-mute,#6f8a7b); font-size:13px;}
@@ -241,10 +243,19 @@ const PrioritizationResults = (function () {
       return '<span class="ebp-iucn none" title="Not evaluated: no assessment for this name in our cached IUCN release.">'
         + esc(shown) + '</span>';
     }
-    const cls = IUCN_THREATENED[category] ? 'threat' : (category === 'LC' ? 'lc' : 'other');
     const trend = (row.IUCN_Population_Trend || '').trim();
-    return '<span class="ebp-iucn ' + cls + '" title="' + esc(category + (trend ? ' · population ' + trend : ''))
-      + '">' + esc(category) + '</span>';
+    const title = ' title="' + esc(category + (trend ? ' · population ' + trend : '')) + '"';
+    /* The workbook's fill for the category (Panel B's FILL_IUCN), so a CR reads
+       orange here as in the IUCN_Category column (Fang, 2026-11-23). Falls back to
+       the coloured text it replaced if Panel B is absent or has no fill for it. */
+    const swatch = (typeof PrioritizationSpecies !== 'undefined' && PrioritizationSpecies.iucnFill)
+      ? PrioritizationSpecies.iucnFill(category) : null;
+    if (swatch) {
+      return '<span class="ebp-iucn chip"' + title + ' style="background:' + swatch.fill
+        + '; color:' + swatch.ink + '">' + esc(category) + '</span>';
+    }
+    const cls = IUCN_THREATENED[category] ? 'threat' : (category === 'LC' ? 'lc' : 'other');
+    return '<span class="ebp-iucn ' + cls + '"' + title + '>' + esc(category) + '</span>';
   }
 
   function species(row, clickable) {
