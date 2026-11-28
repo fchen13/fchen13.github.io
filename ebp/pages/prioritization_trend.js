@@ -67,8 +67,6 @@ const PrioritizationTrend = (function () {
   ];
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const WORDS = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six',
-                  7: 'seven', 8: 'eight', 9: 'nine' };
 
   const esc = (value) => String(value === null || value === undefined ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -224,31 +222,13 @@ const PrioritizationTrend = (function () {
     const membership = moves.membership || 0;
     const total = moves.external + moves.ours + membership;
 
-    /* Spelled "seven kinds", not "7 kinds": the integrity line a few inches
-       below can say 7 SPECIES moved because of us, and two unrelated sevens
-       side by side is exactly the confusion the proposal warns about. */
-    const kindWord = WORDS[kinds.length] || kinds.length;
-
-    /* A window where no source moved has no kinds to show: say so plainly
-       rather than "0 of them … in the zero kinds below" over an empty grid.
-       ARIDE_master's 9 → 10 Oct 2026 window is the case: 11 names edited in
-       the list, nothing moved in GoaT (Fang, 2026-11-20). */
-    const external = !kinds.length && !moves.external
-      ? ' None of them because something shifted in an external source — GoaT, an EBP project, or IUCN.'
-      : ' ' + moves.external
-        + ' of them because something shifted in an external source — GoaT, an EBP project, or IUCN '
-        + '— in the ' + kindWord + ' kind' + (kinds.length === 1 ? '' : 's') + ' below.';
-
+    /* The lead is the headline only. The sentences that split it by cause
+       (external sources, our corrections, list membership) were removed at
+       Fang's request, 2026-11-28; the kinds below carry the breakdown. */
     return '<div class="ebp-moves">'
       + '<h3>What kinds of movement this window contains</h3>'
       + '<p class="lead"><b>' + total + ' species changed between ' + esc(pretty(moves.since))
-      + ' and ' + esc(pretty(moves.to)) + '.</b>' + external
-      // Going forward the normal case is zero of ours, and "the other 0 moved
-      // because a correction shipped" would be a strange thing to read.
-      + (moves.ours ? ' ' + moves.ours + ' moved because a lookup correction shipped on our side.' : '')
-      // The third bucket. A species added to or removed from the list is
-      // neither the network moving nor us — it is the input moving.
-      + (membership ? ' ' + membership + ' entered or left the list itself.' : '')
+      + ' and ' + esc(pretty(moves.to)) + '.</b>'
       + '</p>'
       + (kinds.length ? '<div class="ebp-movegrid">' + kinds.map(function (kind, index) {
         return '<div class="ebp-move" data-kind="' + esc(kind.key) + '">'
@@ -637,7 +617,12 @@ const PrioritizationTrend = (function () {
         const now = newest.stock[curMetric];
         const net = now - was;
         const moves = cum && cum.moves ? cum.moves[curMetric] : null;
-        text += '<br>Since <b>' + esc(pretty(curSince)) + '</b>: <b>' + was + ' → ' + now + '</b> '
+        /* Both ends of the window: the Since list never offers the newest run,
+           so the end date is otherwise nowhere on screen (Fang, 2026-11-28). */
+        text += '<br>From <b>' + esc(prettyYear(curSince)) + '</b> to <b>'
+          + esc(prettyYear(newest.date)) + '</b>'
+          + (newest.date === runs[runs.length - 1].date ? ', the latest run' : '')
+          + ': <b>' + was + ' → ' + now + '</b> '
           + (net === 0 ? '(no net change)' : '(' + (net > 0 ? '+' : '') + net + ')');
         if (moves) {
           text += ' — <b>' + moves['in'] + '</b> species entered, <b>' + moves.out + '</b> left. '

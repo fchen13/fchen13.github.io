@@ -615,6 +615,11 @@ const PrioritizationSpecies = (function () {
       : '';
 
     const dimmed = state.since && allDates.filter((date) => date < state.since).length;
+    /* The window always ends at the newest run, which the Since list leaves
+       out (a window from it to itself is empty), so name both ends: without
+       the end date, "Since 20 Nov" over a 24 Nov row reads as a mismatch
+       (Fang, 2026-11-28). */
+    const latest = allDates[allDates.length - 1];
 
     panel.innerHTML = '<div class="ebp-tl-head">'
       + '<span class="who">' + esc(state.name) + '</span>'
@@ -625,10 +630,14 @@ const PrioritizationSpecies = (function () {
       + '</span>' + control
       + '<button class="ebp-tl-close" type="button" aria-label="Close this species’ history">✕</button>'
       + '</div>'
-      + (dimmed
-        ? '<p class="ebp-tl-note">Runs before <b>' + esc(prettyYear(state.since))
-          + '</b> are dimmed — they fall outside the selected window, and are kept rather than '
-          + 'cut so the history stays whole.</p>'
+      + (state.since && sinceDates.length
+        ? '<p class="ebp-tl-note">Showing changes from <b>' + esc(prettyYear(state.since))
+          + '</b> to <b>' + esc(prettyYear(latest)) + '</b>, the latest run.'
+          + (dimmed
+            ? ' Earlier runs are dimmed — they fall outside the selected window, and are kept '
+              + 'rather than cut so the history stays whole.'
+            : '')
+          + '</p>'
         : '')
       + html.join('');
   }
