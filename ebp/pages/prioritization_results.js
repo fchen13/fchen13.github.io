@@ -499,7 +499,8 @@ const PrioritizationResults = (function () {
       'first column': ' (the first column: none read as species names)',
     };
     const nc = payload.name_column;
-    /* The line under "Results". The species count and the file name were
+    /* The line at the top of Results (under the "Results" title until that
+       was dropped as a repeat of the tab, 2026-11-29). The species count and the file name were
        dropped from it (Fang, 2026-11-17): the page header already shows both, and
        the count is the first stat tile. What is left says how the run was read. */
     const subParts = [];
@@ -543,7 +544,7 @@ const PrioritizationResults = (function () {
     return `
     <div class="view-head row">
       <div>
-        <div class="vt">Results</div>
+        <!-- No "Results" title: the tab above already says it (Fang, 2026-11-29). -->
         ${subLine}
         <!-- The view's two actions, side by side under the subtitle and the same
              size (Fang, 2026-11-17): Export keeps the green fill as the main

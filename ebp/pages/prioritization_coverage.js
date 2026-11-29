@@ -303,11 +303,6 @@ const PrioritizationCoverage = (function () {
     const withFirsts = phyla.filter((bucket) => bucket.novel).length;
 
     return `
-    <div class="view-head">
-      <div class="vt">Coverage</div>
-      <div class="vs">Where this list fills gaps in the assembly tree</div>
-    </div>
-
     <p class="ebp-cov-lede"><b>${num(novel)}</b> of <b>${num(total)}</b> species in this list would be
       the first assembly at some taxonomic level, spread across <b>${num(withFirsts)}</b> of
       <b>${num(phyla.length)}</b> phyla.${unassessed
