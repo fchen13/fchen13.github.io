@@ -237,14 +237,16 @@
   .tabs button[hidden]{display:none;}
   /* The tabs a first visit cannot see yet, named under the tab bar (Fang,
      2026-10-28). Outside the header so the active tab still sits on its rule. */
-  .tabs-next{font-size:13px; color:var(--paper-dim); margin:12px 0 0; line-height:1.5;}
+  .tabs-next{font-size:13px; color:var(--paper-dim); margin:12px 0 18px; line-height:1.5;}
   .tabs-next b{color:var(--paper); font-weight:650;}
   .tabs-next span{display:block;}
   .tabs-next span + span{margin-top:4px;}
   .tabs-next[hidden]{display:none;}
-  /* Its .wrap drops the usual 48px bottom padding: the origin-warning .wrap
-     right below already carries it, and two stacked read as a blank band. */
-  .tabs-next-wrap{padding-bottom:0;}
+  /* Neither .wrap keeps the usual 48px bottom padding: both usually hold a
+     hidden element, and the padding stayed as a blank band between the tab
+     bar and the view (Fang, 2026-11-29). The spacing sits on the hint and the
+     warning themselves, so it exists only while they show. */
+  .tabs-next-wrap, .origin-warning-wrap{padding-bottom:0;}
 
   .view{display:none;} .view.on{display:block;}
   .view-head{margin-bottom:18px;}
@@ -350,7 +352,7 @@
 
 <!-- Filled in at boot only when the page cannot reach a backend from where it
      was opened. See the origin check at the bottom of this file. -->
-<div class="wrap"><div class="origin-warning" id="origin-warning" role="alert" hidden></div></div>
+<div class="wrap origin-warning-wrap"><div class="origin-warning" id="origin-warning" role="alert" hidden></div></div>
 
 <!-- ===== SUBMIT — Task 6 ===== -->
 <div class="view on" id="view-submit">
@@ -406,8 +408,8 @@
 <!-- ===== CHANGES OVER TIME — Panel A (A-T4) ===== -->
 <div class="view" id="view-trends">
   <div class="wrap">
+    <!-- No title: the tab above already reads "Changes over time" (Fang, 2026-11-29). -->
     <div class="view-head">
-      <div class="vt">Changes over time</div>
       <div class="vs">What moved underneath this list between runs</div>
     </div>
     <!-- prioritization_trend.js renders the whole panel in here -->
@@ -474,7 +476,11 @@
       + 'sends when they track your list. It shows how a list’s labels change between runs.'],
   ];
   function syncTabsNext() {
-    const still = TABS_NEXT.filter(function (t) { return document.getElementById(t[0]).hidden; });
+    /* A visitor on a list's private link has the Changes over time tab open and
+       came for the history, not to screen a list: no hint there, so the
+       Coverage line is dropped too (Fang, 2026-11-29). */
+    const onTrendLink = !document.getElementById('tab-trends').hidden;
+    const still = onTrendLink ? [] : TABS_NEXT.filter(function (t) { return document.getElementById(t[0]).hidden; });
     const line = document.getElementById('tabs-next');
     /* One line per tab, each saying when it opens, what it shows and how to get
        it, for a first-time visitor: both features are live, and "later" alone
