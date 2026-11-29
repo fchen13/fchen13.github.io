@@ -228,25 +228,32 @@
   .head-stat .hname{font-size:15px; font-weight:700; color:var(--paper); letter-spacing:-.01em;}
   .head-stat .hl{font-size:13px; color:var(--paper-mute);}
   .head-stat .hl b{color:var(--paper-dim); font-weight:700;}
-  .tabs{display:flex; gap:4px; margin-top:18px;}
+  /* All four tabs are always shown, so at phone width the bar scrolls sideways
+     on its own rather than widening the page. */
+  .tabs{display:flex; gap:4px; margin-top:18px; overflow-x:auto; scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
   .tabs button{border:none; background:transparent; color:var(--paper-dim); font:inherit; font-size:13.5px;
     padding:9px 15px; border-radius:8px 8px 0 0; cursor:pointer;}
   .tabs button:hover{background:var(--ink-3); color:var(--paper);}
   .tabs button.on{background:var(--ink-2); color:var(--green-glow); font-weight:650;
     border:1px solid var(--line); border-bottom:none;}
+  .tabs button{white-space:nowrap; flex:none;}
   .tabs button[hidden]{display:none;}
-  /* The tabs a first visit cannot see yet, named under the tab bar (Fang,
-     2026-10-28). Outside the header so the active tab still sits on its rule. */
-  .tabs-next{font-size:13px; color:var(--paper-dim); margin:12px 0 18px; line-height:1.5;}
-  .tabs-next b{color:var(--paper); font-weight:650;}
-  .tabs-next span{display:block;}
-  .tabs-next span + span{margin-top:4px;}
-  .tabs-next[hidden]{display:none;}
-  /* Neither .wrap keeps the usual 48px bottom padding: both usually hold a
-     hidden element, and the padding stayed as a blank band between the tab
-     bar and the view (Fang, 2026-11-29). The spacing sits on the hint and the
-     warning themselves, so it exists only while they show. */
-  .tabs-next-wrap, .origin-warning-wrap{padding-bottom:0;}
+  /* A tab that is not available yet (Coverage before a run, Changes over time
+     without a list link): shown, not clickable, its tip on hover, focus or tap.
+     It replaces the line of hints that sat under the tab bar (Fang,
+     2026-11-29). The dotted underline is the usual "more on hover" mark. */
+  .tabs button[aria-disabled="true"]{color:var(--paper-mute); cursor:help;
+    text-decoration:underline dotted; text-underline-offset:4px;}
+  .tabs button[aria-disabled="true"]:hover{background:transparent; color:var(--paper-mute);}
+  .tab-tip{position:fixed; z-index:50; max-width:300px; padding:9px 12px; border-radius:8px;
+    background:var(--paper); color:var(--ink-2); font-size:13px; line-height:1.5;
+    box-shadow:0 6px 20px rgba(0,0,0,.18);}
+  .tab-tip[hidden]{display:none;}
+  /* This .wrap holds an element that is usually hidden, so it drops the usual
+     48px bottom padding, which otherwise stays as a blank band under the tab
+     bar (Fang, 2026-11-29); the warning carries its own margin while shown. */
+  .origin-warning-wrap{padding-bottom:0;}
 
   .view{display:none;} .view.on{display:block;}
   .view-head{margin-bottom:18px;}
@@ -340,15 +347,20 @@
       <!-- Derived entirely from a completed submission, so it appears when there
            is one. Results stays visible with an empty state because it is where a
            run lands; nothing ever lands here. -->
-      <button data-tab="coverage" role="tab" type="button" id="tab-coverage" hidden>Coverage</button>
-      <!-- absent until a tracked list resolves — see the note at the top of this file -->
-      <button data-tab="trends" role="tab" type="button" id="tab-trends" hidden>Changes over time</button>
+      <button data-tab="coverage" role="tab" type="button" id="tab-coverage" aria-disabled="true"
+        data-tip="Opens once a screening run finishes. It shows phylogenetic coverage at the phylum level.">Coverage</button>
+      <!-- unavailable until a tracked list resolves — see the note at the top of this file.
+           Only the secretariat can track a list (RUNBOOK_trend_link_for_a_PI), so the
+           tip says who to ask; no contact address yet, by choice (Fang, 2026-10-28). -->
+      <button data-tab="trends" role="tab" type="button" id="tab-trends" aria-disabled="true"
+        data-tip="Opens from a private link the EBP secretariat sends when they track your list. It shows how a list’s labels change between runs.">Changes over time</button>
     </div>
   </div>
 </header>
 
-<!-- Names the tabs that are still hidden; filled and hidden by syncTabsNext(). -->
-<div class="wrap tabs-next-wrap"><p class="tabs-next" id="tabs-next" hidden></p></div>
+<!-- The tip for a tab that is not available yet; placed by the tab script below.
+     Outside the tab bar so the bar's sideways scroll on a phone cannot clip it. -->
+<div class="tab-tip" id="tab-tip" role="tooltip" hidden></div>
 
 <!-- Filled in at boot only when the page cannot reach a backend from where it
      was opened. See the origin check at the bottom of this file. -->
@@ -457,39 +469,46 @@
     if (name === 'trends' && panel) panel.redraw();
     if (name === 'results' && results) results.redraw();
   }
-  tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab); }); });
-
-  /* A first visit sees Submit and Results only, so the line under the tab bar
-     names the tabs still to come and what they show. Each drops out when its
-     tab appears, and the line goes once both have. Watching the `hidden`
-     attribute keeps this in one place: whatever code reveals a tab, the line
-     follows. */
-  const TABS_NEXT = [
-    ['tab-coverage', 'The <b>Coverage</b> tab opens once a screening run finishes. It shows phylogenetic '
-      + 'coverage at the phylum level.'],
-    /* Only the secretariat can track a list (RUNBOOK_trend_link_for_a_PI):
-       a web submission never gains a history, so this says who to ask. No
-       contact address yet, by choice (Fang, 2026-10-28). */
-    ['tab-trends', 'The <b>Changes over time</b> tab opens from a private link the EBP secretariat '
-      + 'sends when they track your list. It shows how a list’s labels change between runs.'],
-  ];
-  function syncTabsNext() {
-    /* A visitor on a list's private link has the Changes over time tab open and
-       came for the history, not to screen a list: no hint there, so the
-       Coverage line is dropped too (Fang, 2026-11-29). */
-    const onTrendLink = !document.getElementById('tab-trends').hidden;
-    const still = onTrendLink ? [] : TABS_NEXT.filter(function (t) { return document.getElementById(t[0]).hidden; });
-    const line = document.getElementById('tabs-next');
-    /* One line per tab, each saying when it opens, what it shows and how to get
-       it, for a first-time visitor: both features are live, and "later" alone
-       read as "not built yet" (Fang, 2026-10-28). */
-    line.innerHTML = still.map(function (t) { return '<span>' + t[1] + '</span>'; }).join('');
-    line.hidden = !still.length;
+  /* Tabs that are not available yet are shown, marked aria-disabled, and
+     explain themselves in a tip instead of opening (Fang, 2026-11-29). Not the
+     `disabled` attribute: a disabled button gets no hover or focus, so its tip
+     could never be read, and a browser's own title tooltip never shows on a
+     phone. The tip opens on hover, keyboard focus and tap. */
+  const tip = document.getElementById('tab-tip');
+  let tipFor = null;
+  function isUnavailable(b) { return b.getAttribute('aria-disabled') === 'true'; }
+  function showTip(b) {
+    tipFor = b;
+    tip.textContent = b.dataset.tip || '';
+    tip.hidden = false;
+    const r = b.getBoundingClientRect();
+    const left = Math.max(16, Math.min(r.left, window.innerWidth - tip.offsetWidth - 16));
+    tip.style.left = left + 'px';
+    tip.style.top = (r.bottom + 8) + 'px';
   }
-  TABS_NEXT.forEach(function (t) {
-    new MutationObserver(syncTabsNext).observe(document.getElementById(t[0]), { attributes: true, attributeFilter: ['hidden'] });
+  function hideTip() { tip.hidden = true; tipFor = null; }
+  /* Called wherever a tab becomes available, in place of revealing it. */
+  function enableTab(id) {
+    const b = document.getElementById(id);
+    b.removeAttribute('aria-disabled');
+    b.removeAttribute('aria-describedby');
+    if (tipFor === b) hideTip();
+  }
+  tabs.forEach(function (b) {
+    if (isUnavailable(b)) b.setAttribute('aria-describedby', 'tab-tip');
+    b.addEventListener('click', function (event) {
+      if (isUnavailable(b)) { event.stopPropagation(); showTip(b); return; }
+      show(b.dataset.tab);
+    });
+    b.addEventListener('mouseenter', function () { if (isUnavailable(b)) showTip(b); });
+    b.addEventListener('focus', function () { if (isUnavailable(b)) showTip(b); });
+    b.addEventListener('mouseleave', function () { if (tipFor === b) hideTip(); });
+    b.addEventListener('blur', function () { if (tipFor === b) hideTip(); });
   });
-  syncTabsNext();
+  document.addEventListener('click', function () { if (tipFor) hideTip(); });
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && tipFor) hideTip(); });
+  window.addEventListener('scroll', function () { if (tipFor) hideTip(); }, true);
+  window.addEventListener('resize', function () { if (tipFor) hideTip(); });
   document.getElementById('results-goto-submit')
     .addEventListener('click', function () { show('submit'); });
 
@@ -520,7 +539,9 @@
       // 404 covers "no such list" AND "wrong token" — the API will not say
       // which, and neither will this page.
       const host = document.getElementById('trend-host');
-      document.getElementById('tab-trends').hidden = false;
+      // Opened to say the link is bad: the visitor came with a link and needs
+      // to read why it opens nothing.
+      enableTab('tab-trends');
       show('trends');
       host.innerHTML = '<div class="card"><p>' + (err.notFound
         ? '<b>This link does not open a list.</b> Trend links are issued per list by the EBP '
@@ -532,7 +553,7 @@
     document.getElementById('head-name').textContent = who.list;
     document.getElementById('head-count').textContent = who.species_count;
     document.getElementById('head-right').hidden = false;
-    document.getElementById('tab-trends').hidden = false;
+    enableTab('tab-trends');
     // A trend link is a link TO the trend — open on it rather than on Submit.
     show('trends');
 
@@ -665,7 +686,7 @@
     coverage = PrioritizationCoverage.render(document.getElementById('coverage-host'), {
       payload: payload,
     });
-    document.getElementById('tab-coverage').hidden = false;
+    enableTab('tab-coverage');
     PrioritizationHelp.setContext({ referenceCount: payload.reference_species_count || null });
 
     /* The header's list identity is shown for a tracked list only, which is
