@@ -58,7 +58,6 @@ const PrioritizationSpecies = (function () {
      name rather than guessed at. The old label headers and Being_Sequenced
      (retired 2026-11-19) stay: older windows of a stored timeline carry them. */
   const FIELD = {
-    'Scientific Name': 'name',
     Phylogenetic_Novelty: 'novelty',
     Genome_Status: 'genome status',
     Taxonomic_Priority: 'novelty',
@@ -98,10 +97,6 @@ const PrioritizationSpecies = (function () {
       text: 'Ours — the name resolves to a different GoaT taxon than before. No decision moved with it.' },
     our_logic_changed: { kind: 'ours',
       text: 'Ours — the GoaT record is identical to the previous run, so this came from a change in our own logic.' },
-    name_corrected: { kind: 'ours',
-      text: 'Ours — we corrected how this name is written, so GoaT is now asked for the right species.' },
-    name_corrected_silent: { kind: 'ours',
-      text: 'Ours — we corrected how this name is written. No decision moved with it.' },
     now_found: { kind: 'source',
       text: 'Source — GoaT gained a species record for this name. It could not be assessed for project status before.' },
     taxonomy_revised: { kind: 'source',
@@ -192,6 +187,12 @@ const PrioritizationSpecies = (function () {
     const map = kind === 'tax' ? LEGACY_TAX : LEGACY_PROJ;
     return (label && Object.prototype.hasOwnProperty.call(map, label)) ? map[label] : label;
   }
+
+  /* Deltas the label chips already show (row()). */
+  const HIDDEN_DELTA = {
+    Phylogenetic_Novelty: true, Taxonomic_Priority: true,
+    Genome_Status: true, Project_Priority: true, Has_Assembly: true,
+  };
 
   /* A stored timeline field that holds a label, and its kind. */
   const LABEL_FIELD = {
@@ -445,7 +446,12 @@ const PrioritizationSpecies = (function () {
     const moved = (entry.changed || []).length > 0;
     const before = state.since && entry.date < state.since;
 
-    const deltas = (entry.changed || []).map(function (change) {
+    /* The label chips already show novelty, genome status and (through them)
+       the assembly, so those deltas are not repeated as lines (Fang,
+       2026-11-30). A run whose only move is in the labels shows no line. */
+    const deltas = (entry.changed || []).filter(function (change) {
+      return !HIDDEN_DELTA[change.field];
+    }).map(function (change) {
       /* A label field reads in today's names, whichever side of the rename the
          window was stored on. */
       const kind = LABEL_FIELD[change.field];
@@ -472,24 +478,21 @@ const PrioritizationSpecies = (function () {
             + 'in place.</div>');
     }
 
-    /* The evidence line only where it differs from the run before: repeated
-       unchanged on every run it was noise (Fang, 2026-11-30). */
-    const evidence = evidenceOf(entry);
-    const showEvidence = !previous || evidence !== evidenceOf(previous);
+    /* The evidence line in full on the first run only; after that, just the
+       parts that changed and no delta line already states (Fang, 2026-11-30). */
+    const evidence = evidenceOf(entry, previous);
 
     return '<div class="ebp-tl-row' + (moved ? ' moved' : '') + (before ? ' before' : '') + '">'
       + '<div class="when">' + esc(prettyYear(entry.date)) + '</div>'
       + '<div class="rail"><i></i></div>'
       + '<div class="ebp-tl-body">'
       + labels(entry)
-      + (showEvidence
-        ? '<div class="ebp-tl-resolved">' + evidence + renamed(entry, previous) + '</div>'
-        : '')
+      + (evidence ? '<div class="ebp-tl-resolved">' + evidence + '</div>' : '')
       + (deltas
         ? '<div class="ebp-tl-deltas">' + deltas + '</div>'
         : (index === 0
           ? '<div class="ebp-tl-quiet">first captured run — nothing before it to compare against</div>'
-          : '<div class="ebp-tl-quiet">no change</div>'))
+          : (moved ? '' : '<div class="ebp-tl-quiet">no change</div>')))
       + cause
       + (pipelineChange
         ? '<div class="ebp-tl-pipe">⌁ our pipeline changed on this run — a move here may be ours '
@@ -498,22 +501,35 @@ const PrioritizationSpecies = (function () {
       + '</div></div>';
   }
 
-  /* One point's evidence line: what GoaT resolved the name to, and what it
-     held. assembly_level and the EBP flag only — never a span beside a level. */
-  function evidenceOf(entry) {
-    const facts = [];
-    if (entry.assembly_level) {
-      facts.push('assembly: ' + esc(entry.assembly_level)
-        + (entry.ebp ? ' · EBP standard ' + esc(entry.ebp) : ''));
+  /* One point's evidence: what GoaT resolved the name to, and what it held.
+     assembly_level and the EBP flag only — never a span beside a level.
+     With `previous`, only the parts that differ from it, and never projects or
+     IUCN: their delta lines say it. */
+  function evidenceOf(entry, previous) {
+    const part = function (point) {
+      return {
+        resolved: LOOKUP[point.lookup]
+          || (point.resolved_as
+            ? 'resolved as <em>' + esc(point.resolved_as) + '</em>'
+              + (point.taxon_id ? ' · taxon ' + esc(point.taxon_id) : '')
+            : 'no resolved name in this run’s report'),
+        assembly: point.assembly_level
+          ? 'assembly: ' + esc(point.assembly_level)
+            + (point.ebp ? ' · EBP standard ' + esc(point.ebp) : '')
+          : '',
+        projects: point.projects ? 'projects: ' + esc(point.projects) : '',
+        iucn: point.iucn ? 'IUCN ' + esc(point.iucn) : '',
+      };
+    };
+    const now = part(entry);
+    if (!previous) {
+      return [now.resolved, now.assembly, now.projects, now.iucn].filter(Boolean).join(' · ');
     }
-    if (entry.projects) facts.push('projects: ' + esc(entry.projects));
-    if (entry.iucn) facts.push('IUCN ' + esc(entry.iucn));
-    const resolved = LOOKUP[entry.lookup]
-      || (entry.resolved_as
-        ? 'resolved as <em>' + esc(entry.resolved_as) + '</em>'
-          + (entry.taxon_id ? ' · taxon ' + esc(entry.taxon_id) : '')
-        : 'no resolved name in this run’s report');
-    return resolved + (facts.length ? ' · ' + facts.join(' · ') : '');
+    const was = part(previous);
+    return [
+      now.resolved !== was.resolved ? now.resolved + renamed(entry, previous) : '',
+      now.assembly !== was.assembly ? now.assembly : '',
+    ].filter(Boolean).join(' · ');
   }
 
   function renamed(entry, previous) {
