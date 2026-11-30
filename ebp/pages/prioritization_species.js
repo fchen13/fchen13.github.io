@@ -58,6 +58,7 @@ const PrioritizationSpecies = (function () {
      name rather than guessed at. The old label headers and Being_Sequenced
      (retired 2026-11-19) stay: older windows of a stored timeline carry them. */
   const FIELD = {
+    'Scientific Name': 'name',
     Phylogenetic_Novelty: 'novelty',
     Genome_Status: 'genome status',
     Taxonomic_Priority: 'novelty',
@@ -97,6 +98,10 @@ const PrioritizationSpecies = (function () {
       text: 'Ours — the name resolves to a different GoaT taxon than before. No decision moved with it.' },
     our_logic_changed: { kind: 'ours',
       text: 'Ours — the GoaT record is identical to the previous run, so this came from a change in our own logic.' },
+    name_corrected: { kind: 'ours',
+      text: 'Ours — we corrected how this name is written, so GoaT is now asked for the right species.' },
+    name_corrected_silent: { kind: 'ours',
+      text: 'Ours — we corrected how this name is written. No decision moved with it.' },
     now_found: { kind: 'source',
       text: 'Source — GoaT gained a species record for this name. It could not be assessed for project status before.' },
     taxonomy_revised: { kind: 'source',
@@ -452,9 +457,12 @@ const PrioritizationSpecies = (function () {
         + '</span></div>';
     }).join('');
 
+    /* Source causes carry no badge (Fang, 2026-11-30): the kind a species is
+       listed under already says what moved upstream, and between IUCN releases
+       the source is GoaT. Ours, the list and unknown keep theirs. */
     let cause = '';
-    if (moved) {
-      const known = entry.cause ? CAUSE[entry.cause] : null;
+    const known = moved && entry.cause ? CAUSE[entry.cause] : null;
+    if (moved && !(known && known.kind === 'source')) {
       cause = known
         ? '<div class="ebp-tl-cause ' + known.kind + '">' + esc(known.text) + '</div>'
         : (entry.cause
@@ -464,28 +472,19 @@ const PrioritizationSpecies = (function () {
             + 'in place.</div>');
     }
 
-    /* assembly_level and the EBP flag only — never a span beside a level. */
-    const facts = [];
-    if (entry.assembly_level) {
-      facts.push('assembly: ' + esc(entry.assembly_level)
-        + (entry.ebp ? ' · EBP standard ' + esc(entry.ebp) : ''));
-    }
-    if (entry.projects) facts.push('projects: ' + esc(entry.projects));
-    if (entry.iucn) facts.push('IUCN ' + esc(entry.iucn));
-
-    const resolved = LOOKUP[entry.lookup]
-      || (entry.resolved_as
-        ? 'resolved as <em>' + esc(entry.resolved_as) + '</em>'
-          + (entry.taxon_id ? ' · taxon ' + esc(entry.taxon_id) : '')
-        : 'no resolved name in this run’s report');
+    /* The evidence line only where it differs from the run before: repeated
+       unchanged on every run it was noise (Fang, 2026-11-30). */
+    const evidence = evidenceOf(entry);
+    const showEvidence = !previous || evidence !== evidenceOf(previous);
 
     return '<div class="ebp-tl-row' + (moved ? ' moved' : '') + (before ? ' before' : '') + '">'
       + '<div class="when">' + esc(prettyYear(entry.date)) + '</div>'
       + '<div class="rail"><i></i></div>'
       + '<div class="ebp-tl-body">'
       + labels(entry)
-      + '<div class="ebp-tl-resolved">' + resolved + (facts.length ? ' · ' + facts.join(' · ') : '')
-      + renamed(entry, previous) + '</div>'
+      + (showEvidence
+        ? '<div class="ebp-tl-resolved">' + evidence + renamed(entry, previous) + '</div>'
+        : '')
       + (deltas
         ? '<div class="ebp-tl-deltas">' + deltas + '</div>'
         : (index === 0
@@ -497,6 +496,24 @@ const PrioritizationSpecies = (function () {
           + 'rather than the network’s</div>'
         : '')
       + '</div></div>';
+  }
+
+  /* One point's evidence line: what GoaT resolved the name to, and what it
+     held. assembly_level and the EBP flag only — never a span beside a level. */
+  function evidenceOf(entry) {
+    const facts = [];
+    if (entry.assembly_level) {
+      facts.push('assembly: ' + esc(entry.assembly_level)
+        + (entry.ebp ? ' · EBP standard ' + esc(entry.ebp) : ''));
+    }
+    if (entry.projects) facts.push('projects: ' + esc(entry.projects));
+    if (entry.iucn) facts.push('IUCN ' + esc(entry.iucn));
+    const resolved = LOOKUP[entry.lookup]
+      || (entry.resolved_as
+        ? 'resolved as <em>' + esc(entry.resolved_as) + '</em>'
+          + (entry.taxon_id ? ' · taxon ' + esc(entry.taxon_id) : '')
+        : 'no resolved name in this run’s report');
+    return resolved + (facts.length ? ' · ' + facts.join(' · ') : '');
   }
 
   function renamed(entry, previous) {
@@ -631,12 +648,9 @@ const PrioritizationSpecies = (function () {
       + '<button class="ebp-tl-close" type="button" aria-label="Close this species’ history">✕</button>'
       + '</div>'
       + (state.since && sinceDates.length
-        ? '<p class="ebp-tl-note">Showing changes from <b>' + esc(prettyYear(state.since))
-          + '</b> to <b>' + esc(prettyYear(latest)) + '</b>, the latest run.'
-          + (dimmed
-            ? ' Earlier runs are dimmed — they fall outside the selected window, and are kept '
-              + 'rather than cut so the history stays whole.'
-            : '')
+        ? '<p class="ebp-tl-note"><b>'
+          + esc(state.since.slice(0, 4) === latest.slice(0, 4) ? pretty(state.since) : prettyYear(state.since)) + ' – '
+          + esc(prettyYear(latest)) + '</b>.' + (dimmed ? ' Earlier runs are dimmed.' : '')
           + '</p>'
         : '')
       + html.join('');

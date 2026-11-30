@@ -255,8 +255,14 @@ const PrioritizationTrend = (function () {
 
   function namesPhrase(payload, runs) {
     return listEdited(runs)
-      ? 'of this list (' + payload.species_count + ' names in the newest run; names were added or removed between runs)'
+      ? 'of this list (' + payload.species_count + ' names now; some were added or removed)'
       : 'of the same ' + payload.species_count + ' names';
+  }
+
+  /* "10 Oct – 20 Nov 2026": both ends of a window, the year once when shared. */
+  function span(from, to) {
+    return (String(from).slice(0, 4) === String(to).slice(0, 4) ? pretty(from) : prettyYear(from))
+      + ' – ' + prettyYear(to);
   }
 
   function shell(payload, metrics) {
@@ -597,12 +603,13 @@ const PrioritizationTrend = (function () {
       const first = plotted[0];
       const newest = plotted[plotted.length - 1];
 
-      let text = 'Tracking <b>' + esc(m.label) + '</b> — ' + esc(m.gloss) + ' — across '
-        + plotted.length + ' dated run' + (plotted.length === 1 ? '' : 's') + ' '
+      /* Worded short (Fang, 2026-11-30). */
+      let text = '<b>' + esc(m.label) + '</b>: ' + esc(m.gloss) + '. '
+        + plotted.length + ' run' + (plotted.length === 1 ? '' : 's') + ' '
         + namesPhrase(payload, plotted.slice(1)) + ', '
         + (plotted.length === 1
-          ? 'on ' + esc(prettyYear(newest.date))
-          : esc(prettyYear(first.date)) + ' to ' + esc(prettyYear(newest.date))) + '.';
+          ? esc(prettyYear(newest.date))
+          : esc(span(first.date, newest.date))) + '.';
       if (skipped) {
         // Omitted, never zeroed (§12.5). Say which runs are missing from this
         // line, or a shorter line reads as a shorter history.
@@ -619,20 +626,11 @@ const PrioritizationTrend = (function () {
         const moves = cum && cum.moves ? cum.moves[curMetric] : null;
         /* Both ends of the window: the Since list never offers the newest run,
            so the end date is otherwise nowhere on screen (Fang, 2026-11-28). */
-        text += '<br>From <b>' + esc(prettyYear(curSince)) + '</b> to <b>'
-          + esc(prettyYear(newest.date)) + '</b>'
-          + (newest.date === runs[runs.length - 1].date ? ', the latest run' : '')
-          + ': <b>' + was + ' → ' + now + '</b> '
+        text += '<br><b>' + esc(span(curSince, newest.date)) + '</b>: <b>' + was + ' → ' + now + '</b> '
           + (net === 0 ? '(no net change)' : '(' + (net > 0 ? '+' : '') + net + ')');
         if (moves) {
-          text += ' — <b>' + moves['in'] + '</b> species entered, <b>' + moves.out + '</b> left. '
-            // The net is the number that misleads; the two counts either side of
-            // it are what actually happened (§10a, 237 → 244).
-            + (net !== 0
-              ? 'The net is the number that misleads; the two counts either side of it are what actually happened.'
-              : (moves['in'] || moves.out
-                ? 'A flat total is not a still list — the same number of species moved each way.'
-                : ''));
+          // Both counts, not just the net: the net hides what moved (§10a).
+          text += '; <b>' + moves['in'] + '</b> entered, <b>' + moves.out + '</b> left.';
         } else {
           text += '.';
         }
