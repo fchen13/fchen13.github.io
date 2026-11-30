@@ -317,7 +317,8 @@ const PrioritizationSpecies = (function () {
      reading of the history, not a truncation of it. .62 rather than the mockup's
      .6: on a default window the dimmed rows are most of an 18-run timeline, and
      they have to stay readable on the dark ground, not just present. */
-  .ebp-tl-row.before{opacity:.62;}
+  /* Outside the window: the date and chips fade, the text lines stay readable (Fang, 2026-11-30). */
+  .ebp-tl-row.before .when, .ebp-tl-row.before .ebp-tl-labels{opacity:.5;}
   .ebp-tl-row .when{font-size:13px; color:var(--paper-dim,#a6bcaf); font-variant-numeric:tabular-nums; padding-top:1px;}
   .ebp-tl-row .rail{position:relative; height:100%; min-height:18px;}
   .ebp-tl-row .rail::before{content:""; position:absolute; left:50%; top:0; bottom:-11px; width:1px;
@@ -401,16 +402,6 @@ const PrioritizationSpecies = (function () {
         fold.querySelector('.caret').textContent = open ? '▴' : '▾';
       }
     });
-    panel.addEventListener('change', function (event) {
-      if (event.target.id !== 'ebp-tl-since') return;
-      state.since = event.target.value;
-      render();
-      /* Panel A listens for this and moves its own window to match: one Since
-         value on the page, whichever control set it. */
-      panel.dispatchEvent(new CustomEvent('ebp-trend:since', {
-        bubbles: true, detail: { list: state.list, since: state.since, source: 'species' },
-      }));
-    });
     return panel;
   }
 
@@ -491,7 +482,7 @@ const PrioritizationSpecies = (function () {
       + (deltas
         ? '<div class="ebp-tl-deltas">' + deltas + '</div>'
         : (index === 0
-          ? '<div class="ebp-tl-quiet">first captured run — nothing before it to compare against</div>'
+          ? '<div class="ebp-tl-quiet">first run</div>'
           : (moved ? '' : '<div class="ebp-tl-quiet">no change</div>')))
       + cause
       + (pipelineChange
@@ -639,13 +630,9 @@ const PrioritizationSpecies = (function () {
     flushQuiet();
 
     const sinceDates = allDates.slice(0, -1);
-    const control = sinceDates.length
-      ? '<div class="ebp-tl-ctls"><label for="ebp-tl-since">Since</label>'
-        + '<select id="ebp-tl-since">' + sinceDates.map(function (date) {
-          return '<option value="' + esc(date) + '"'
-            + (date === state.since ? ' selected' : '') + '>' + esc(prettyYear(date)) + '</option>';
-        }).join('') + '</select></div>'
-      : '';
+    /* No Since control of its own (Fang, 2026-11-30): the chart's Since sets
+       the window, and the card follows it. The empty div keeps ✕ on the right. */
+    const control = '<div class="ebp-tl-ctls"></div>';
 
     const dimmed = state.since && allDates.filter((date) => date < state.since).length;
     /* The window always ends at the newest run, which the Since list leaves
