@@ -338,8 +338,10 @@ const PrioritizationSpecies = (function () {
   .ebp-chip.c-unknown{background:var(--ink-4,#1b2f24); color:var(--paper-mute,#6f8a7b);}
   .ebp-chip.c-absent{background:transparent; border:1px dashed var(--line,#22362b);
     color:var(--paper-mute,#6f8a7b); font-weight:500; font-style:italic;}
-  .ebp-tl-resolved{font-size:13px; color:var(--paper-mute,#6f8a7b); margin-top:4px;}
-  .ebp-tl-resolved em{font-style:italic; color:var(--paper-dim,#a6bcaf);}
+  /* Normal text colour: since it shows only where something changed, it is
+     information, not background (Fang, 2026-11-30). */
+  .ebp-tl-resolved{font-size:13px; color:var(--paper,#e9f2ec); margin-top:4px;}
+  .ebp-tl-resolved em{font-style:italic; color:inherit;}
   .ebp-tl-deltas{margin-top:6px; display:grid; gap:3px;}
   .ebp-tl-delta{font-size:13px; color:var(--paper-dim,#a6bcaf);}
   .ebp-tl-delta .f{color:var(--paper-mute,#6f8a7b);}
