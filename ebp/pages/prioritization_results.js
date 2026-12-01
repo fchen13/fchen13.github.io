@@ -26,9 +26,9 @@
  *      `Has_Assembly = Yes` renders the cell as not-applicable instead. That
  *      check — not the cell value — is the documented way to tell a computed
  *      `No` from a skipped one.
- *   2. **`Species Not in GoaT` is not "nothing to do", and `Unknown_G` is not "novel".**
- *      Both mean the species was not found in GoaT, so its status could not be
- *      established at all. They are glossed as a prompt to check the name, in
+ *   2. **`Species Not in GoaT` is not "nothing to do", and `Not Assessed` is not "novel".**
+ *      Species Not in GoaT means the species was not found in GoaT, so its status
+ *      could not be established at all; Not Assessed, that its novelty could not. They are glossed as a prompt to check the name, in
  *      the same words Panel B uses — `PrioritizationSpecies.gloss()` is the one
  *      copy of that wording on the page.
  *
@@ -45,12 +45,10 @@ const PrioritizationResults = (function () {
   /* The workbook's own sort order (generate_prioritization_tool.py,
      PHYLOGENETIC_NOVELTY_RANK / GENOME_STATUS_RANK). Restated so the default
      row order on screen is the row order in the exported .xlsx — the same list
-     read two ways should not be two orders. Note `Unknown` (a GoaT lineage gap)
-     ranks above `Unknown_G` (nothing resolvable at all), which is the Python
-     order and not alphabetical. */
+     read two ways should not be two orders. */
   const TAX_RANK = {
     'Phylum First': 1, 'Class First': 2, 'Order First': 3, 'Family First': 4, 'Genus First': 5,
-    'Species First': 6, 'Species Covered': 7, 'Unknown_S': 8, 'Unknown': 9, 'Unknown_G': 10,
+    'Species First': 6, 'Species Covered': 7, 'Not Assessed': 8,
   };
   const PROJ_RANK = {
     'Open': 1, 'Below EBP Standard': 2, 'Sampled': 3, 'Being Sequenced': 4,
@@ -295,7 +293,7 @@ const PrioritizationResults = (function () {
         + '>' + (genus ? 'open genus ↗' : 'open ↗') + '</a>';
     }
     /* No link: for a not-found name that means its genus could not be used
-       either (Unknown_G), so novelty was NOT assessed from it. */
+       either (Not Assessed), so novelty was NOT assessed from it. */
     return '<span class="ebp-na" title="' + esc(status === 'not_found'
       ? 'Not in GoaT, and its genus could not be used either, so there is no record to open. Verify the name.'
       : 'No GoaT record was resolved for this name' + (status ? ' (' + status + ')' : '') + '.')
@@ -573,7 +571,7 @@ const PrioritizationResults = (function () {
         <div class="l">Improvable assembly</div></div>
       <div class="ebp-stat s-low"><span class="stripe"${stripe('proj', 'Being Sequenced')}></span><div class="n">${num(elsewhere)}</div>
         <div class="l">Active or done elsewhere</div></div>
-      <div class="ebp-stat s-na"><span class="stripe"${stripe('tax', 'Unknown_G')}></span><div class="n">${num(proj['Species Not in GoaT'])}</div>
+      <div class="ebp-stat s-na"><span class="stripe"${stripe('tax', 'Not Assessed')}></span><div class="n">${num(proj['Species Not in GoaT'])}</div>
         <div class="l">Not found in GoaT — check the name</div></div>
     </div>
 

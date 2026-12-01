@@ -140,15 +140,13 @@ const PrioritizationSpecies = (function () {
     'Genus First': ['c-novel', 'first genome in its genus, the highest taxonomic level not represented by another species in NCBI'],
     'Species First': ['c-covered', 'no assembly, but not a first at any level — the taxon is already covered'],
     'Species Covered': ['c-covered', 'an assembly already exists for this species, so novelty does not apply'],
-    'Unknown_S': ['c-unknown', 'not found in GoaT; its genus was found and is not first at any level. Verify the name'],
-    'Unknown_G': ['c-unknown', 'not found in GoaT, and neither was its genus — novelty cannot be assessed. Verify the name'],
-    'Unknown': ['c-unknown', 'found in GoaT, but its lineage above genus is missing there — a GoaT data gap'],
+    'Not Assessed': ['c-unknown', 'novelty could not be assessed: the name is not in GoaT, or GoaT holds no lineage for it. The species note says which'],
   };
   /* The live wording with today's names. Two endings dropped as priority
      verdicts (Open's "high priority for sequencing", Species Not in GoaT's
      "before treating it as a sequencing opportunity"), and "or taxonomic
      information is missing" with them: since 2026-11-19 that case is Unknown
-     novelty with a status of its own (Fang, 2026-11-20). */
+     (Not Assessed since 2026-12-01) novelty with a status of its own (Fang, 2026-11-20). */
   const PROJ = {
     'Open': ['c-new', 'no assembly, no active EBP project working on the species'],
     'Below EBP Standard': ['c-improve', 'an assembly exists but is not EBP standard, and no project is active'],
@@ -162,7 +160,9 @@ const PrioritizationSpecies = (function () {
      reads stored submissions and trends in today's names; this copy is for a
      payload that still reaches the page in the old ones, so it reads the same.
      Pinned to LEGACY_LABEL_VALUES in generate_prioritization_tool.py by
-     test_label_parity.py. Per column: `Unknown` is a live novelty value. */
+     test_label_parity.py. Per column: `Unknown` meant a found species with no
+     lineage in the novelty column (Not Assessed since 2026-12-01, with
+     Unknown_S and Unknown_G), and MDD's not-found spelling in the status column. */
   const LEGACY_TAX = {
     'Highest_P': 'Phylum First',
     'Highest_C': 'Class First',
@@ -171,6 +171,9 @@ const PrioritizationSpecies = (function () {
     'Highest_G': 'Genus First',
     'High_S': 'Species First',
     'Already_Covered': 'Species Covered',
+    'Unknown_S': 'Not Assessed',
+    'Unknown_G': 'Not Assessed',
+    'Unknown': 'Not Assessed',
   };
   const LEGACY_PROJ = {
     'High_New': 'Open',
@@ -215,9 +218,7 @@ const PrioritizationSpecies = (function () {
     'Genus First': ['#57b058', '#000000'],
     'Species First': ['#a5d6a7', '#000000'],
     'Species Covered': ['#f1f8e9', '#000000'],
-    'Unknown_S': ['#eeeeee', '#000000'],
-    'Unknown_G': ['#bdbdbd', '#000000'],
-    'Unknown': ['#e0e0e0', '#000000'],
+    'Not Assessed': ['#e0e0e0', '#000000'],
   };
   const FILL_PROJ = {
     'Open': ['#01579b', '#ffffff'],

@@ -39,7 +39,7 @@ const PrioritizationHelp = (function () {
      rather than in the glossary because it is a display decision. */
   const TAX_ORDER = [
     'Phylum First', 'Class First', 'Order First', 'Family First', 'Genus First',
-    'Species First', 'Species Covered', 'Unknown_S', 'Unknown', 'Unknown_G',
+    'Species First', 'Species Covered', 'Not Assessed',
   ];
   const PROJ_ORDER = [
     'Open', 'Below EBP Standard', 'Sampled', 'Being Sequenced', 'Meets EBP Standard', 'Species Not in GoaT',
@@ -59,9 +59,7 @@ const PrioritizationHelp = (function () {
     { tax: 'Species First', proj: 'Open', act: 'Would add a species to a genus that already has a genome.' },
     { tax: 'Species Covered', proj: 'Below EBP Standard', act: 'A genome exists below EBP standard; no project reports work on it.' },
     { tax: 'Species Covered', proj: 'Meets EBP Standard', act: 'Done to EBP standard.' },
-    { tax: 'Unknown_S', proj: 'any', act: 'Verify the name before reading either column.' },
-    { tax: 'Unknown_G', proj: 'any', act: 'Verify the name before reading either column.' },
-    { tax: 'Unknown', proj: 'any', act: 'GoaT holds the species but no lineage: its genome status is checked, its novelty cannot be.' },
+    { tax: 'Not Assessed', proj: 'any', act: 'The species note says why. If the name is not in GoaT, verify it before reading either column; if GoaT lacks the lineage, the genome status is still checked.' },
   ];
 
   /* The suffixes that appear inside `Projects_Working_On_Species`, one per

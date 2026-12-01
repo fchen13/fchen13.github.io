@@ -23,7 +23,8 @@
  *                  one of the five clade firsts), broken down by how broad that first is.
  *   * COVERED    — an assembly exists, or the taxon is already represented
  *                  (`Species Covered` / `Species First`). A real finding.
- *   * UNASSESSED — `Unknown_G` / `Unknown_S` / `Unknown`: not found in GoaT, or
+ *   * UNASSESSED — `Not Assessed` (`Unknown_G` / `Unknown_S` / `Unknown` until
+ *                  2026-12-01): not found in GoaT, or
  *                  found with no lineage. **This is not "no gap here."** A
  *                  phylum that is 40% unassessed is a phylum we cannot speak
  *                  about, and drawing it as covered would turn missing evidence
@@ -46,7 +47,7 @@ const PrioritizationCoverage = (function () {
     ['Family First', 'Family'], ['Genus First', 'Genus'],
   ];
   const NOVEL = NOVEL_LEVELS.map((level) => level[0]);
-  const UNASSESSED = ['Unknown_G', 'Unknown_S', 'Unknown'];
+  const UNASSESSED = ['Not Assessed'];
 
   /* Every colour here is a label's workbook fill, read from Panel B's table
      (FILL_TAX in prioritization_species.js), so a segment matches the chip in
@@ -66,7 +67,7 @@ const PrioritizationCoverage = (function () {
   }
 
   /* Not assessable: solid, like the other segments (Fang, 2026-11-06; it was a
-     hatch). Not the workbook's Unknown_G BDBDBD: beside Species First's pale green that
+     hatch). Not the workbook's grey (Unknown_G's BDBDBD when this was set): beside Species First's pale green that
      scores OKLab dE 8.8, under the dataviz floor of 15. #8a8a8a clears covered and
      every green step (worst dE 15.7 normal vision, 8.6 colour-blind) and reads
      against the empty track at 3.2:1. */
