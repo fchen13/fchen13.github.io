@@ -579,10 +579,9 @@ const PrioritizationResults = (function () {
 
     ${chartsCard}
 
-    <!-- The filter matrix, where the filtering happens. The full glossary is a
-         click away in the help panel; this is the three lines that answer
-         "I have filtered — now what?" without leaving the table. -->
-    ${typeof PrioritizationHelp === 'undefined' ? '' : PrioritizationHelp.matrixHtml()}
+    <!-- The inline "How to read the two columns together" card was removed
+         (Fang, 2026-11-30): "How to read results" already carries every
+         combination. -->
 
     <div class="ebp-filters">
       <div><label for="ebp-f-tax">Novelty </label>

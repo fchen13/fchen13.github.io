@@ -3,7 +3,6 @@
  *
  *   PrioritizationHelp.mount();          // wires the button + #help deep link
  *   PrioritizationHelp.open(section);    // 'novelty' | 'status' | 'matrix' | ...
- *   PrioritizationHelp.matrixHtml();     // the compact inline version
  *
  * WHY THIS EXISTS. Every label the page shows is glossed on hover, and hover is
  * not an answer: it is invisible on a tablet, invisible while scanning, and
@@ -51,16 +50,13 @@ const PrioritizationHelp = (function () {
 
   /* READING THE TWO COLUMNS TOGETHER — what a pair of labels tells the reader,
      never what to do (D010). Wording follows the sheet's
-     `create_instructions_content()` (approved by Fang, 2026-11-19).
-
-     `compact` is what the Results view shows inline, beside the two filters,
-     because that is where a reader is filtering. */
+     `create_instructions_content()` (approved by Fang, 2026-11-19). */
   const MATRIX = [
-    { tax: CLADE, proj: 'Open', act: 'An open gap: a candidate for sequencing.', compact: true },
-    { tax: CLADE, proj: 'Being Sequenced', act: 'A project is already filling the gap. Coordinate with it (see Projects on this species).', compact: true },
+    { tax: CLADE, proj: 'Open', act: 'An open gap: a candidate for sequencing.' },
+    { tax: CLADE, proj: 'Being Sequenced', act: 'A project is already filling the gap. Coordinate with it (see Projects on this species).' },
     { tax: CLADE, proj: 'Sampled', act: 'A project is already filling the gap. Coordinate with it (see Projects on this species).' },
     { tax: CLADE, proj: 'Species Not in GoaT', act: 'The clade gap is real, but the name isn’t in GoaT. Verify the name first.' },
-    { tax: 'Species First', proj: 'Open', act: 'Would add a species to a genus that already has a genome.', compact: true },
+    { tax: 'Species First', proj: 'Open', act: 'Would add a species to a genus that already has a genome.' },
     { tax: 'Species Covered', proj: 'Below EBP Standard', act: 'A genome exists below EBP standard; no project reports work on it.' },
     { tax: 'Species Covered', proj: 'Meets EBP Standard', act: 'Done to EBP standard.' },
     { tax: 'Unknown_S', proj: 'any', act: 'Verify the name before reading either column.' },
@@ -179,15 +175,6 @@ const PrioritizationHelp = (function () {
   .ebp-help-src{font-size:13px; color:var(--paper-mute,#6f8a7b); line-height:1.6;}
   .ebp-help-src div{margin:3px 0;}
 
-  /* The compact matrix, inline in the Results view beside the two filters. */
-  .ebp-matrix{border:1px solid var(--line,#22362b); border-radius:10px; background:var(--ink-2,#0f1a14);
-    padding:10px 14px; margin-bottom:12px; font-size:13px;}
-  .ebp-matrix-h{color:var(--paper,#e9f2ec); font-weight:650;}
-  .ebp-matrix .rows{display:grid; gap:6px; margin-top:10px;}
-  .ebp-matrix .row{display:flex; align-items:center; gap:7px; flex-wrap:wrap;
-    color:var(--paper-dim,#a6bcaf);}
-  .ebp-matrix .act{color:var(--paper,#e9f2ec); font-weight:600;}
-  .ebp-matrix .all{margin-top:9px; font-size:13px;}
   /* Dark text and the same info mark as "How to read results" (Fang,
      2026-11-17): both open the same drawer, so they look like one family. */
   .ebp-help-link{background:none; border:none; padding:0; font:inherit; font-size:13px; font-weight:650;
@@ -219,8 +206,8 @@ const PrioritizationHelp = (function () {
       + '</th><th>Meaning</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
 
-  function matrixRows(only) {
-    return MATRIX.filter((row) => !only || row.compact).map(function (row) {
+  function matrixRows() {
+    return MATRIX.map(function (row) {
       /* The combined clade-first row takes Phylum First's fill, as on the
          workbook's INSTRUCTIONS sheet. */
       const tax = gloss('tax', row.tax === CLADE ? 'Phylum First' : row.tax);
@@ -230,25 +217,6 @@ const PrioritizationHelp = (function () {
         + '<span class="ebp-help-chip ' + proj.cls + '"' + (proj.style || '') + '>' + esc(row.proj) + '</span></td>'
         + '<td>' + esc(row.act) + '</td></tr>';
     }).join('');
-  }
-
-  /** The compact matrix for the Results view. Shown, not collapsed (Fang,
-      2026-11-17): three rows did not need a click to open. */
-  function matrixHtml() {
-    const rows = MATRIX.filter((row) => row.compact).map(function (row) {
-      const tax = gloss('tax', row.tax === CLADE ? 'Phylum First' : row.tax);
-      const proj = gloss('proj', row.proj);
-      return '<div class="row"><span class="ebp-help-chip ' + tax.cls + '"' + (tax.style || '')
-        + '>' + esc(row.tax) + '</span><span class="ebp-help-arrow">+</span>'
-        + '<span class="ebp-help-chip ' + proj.cls + '"' + (proj.style || '') + '>' + esc(row.proj) + '</span>'
-        + '<span class="ebp-help-arrow">→</span><span class="act">' + esc(row.act) + '</span></div>';
-    }).join('');
-    return '<div class="ebp-matrix"><div class="ebp-matrix-h">How to read the two columns together</div>'
-      + '<div class="rows">' + rows + '</div>'
-      + '<div class="all"><button type="button" class="ebp-help-open-link ebp-help-link" '
-      + 'data-section="matrix"><span class="ebp-help-i" aria-hidden="true">i</span>'
-      + 'all combinations, and what every label means →</button></div>'
-      + '</div>';
   }
 
   function body(context) {
@@ -264,7 +232,7 @@ const PrioritizationHelp = (function () {
 
       <h3 id="ebp-help-matrix">Reading the two columns together</h3>
       <table class="ebp-help-tbl"><thead><tr><th>Novelty + status</th><th>What it means for you</th></tr></thead>
-        <tbody>${matrixRows(false)}</tbody></table>
+        <tbody>${matrixRows()}</tbody></table>
 
       <h3 id="ebp-help-novelty">Phylogenetic novelty</h3>
       <p>Would this species be the first representative species of its taxon? Independent of who is
@@ -395,7 +363,6 @@ const PrioritizationHelp = (function () {
     mount: mount,
     open: open,
     close: close,
-    matrixHtml: matrixHtml,
     setContext: setContext,
   };
 })();
