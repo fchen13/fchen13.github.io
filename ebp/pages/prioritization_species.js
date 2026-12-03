@@ -156,6 +156,14 @@ const PrioritizationSpecies = (function () {
     'Species Not in GoaT': ['c-unknown', 'not found in GoaT, so neither assembly nor project status could be confirmed at species level. Verify the name'],
   };
 
+  /* A tracked list's name as a reader sees it. The production key stays
+     `ARIDE_master` (keys are identifiers; the trend link carries a token, not
+     the name), but the project is spelled AriDE (Fang, 2026-12-03). Display
+     only: every API call keeps the key. */
+  function listLabel(key) {
+    return String(key == null ? '' : key).replace(/^ARIDE(?=_|$)/, 'AriDE');
+  }
+
   /* Old label -> today's, per column (the 2026-11 rename, D010). The backend
      reads stored submissions and trends in today's names; this copy is for a
      payload that still reaches the page in the old ones, so it reads the same.
@@ -647,7 +655,7 @@ const PrioritizationSpecies = (function () {
     panel.innerHTML = '<div class="ebp-tl-head">'
       + '<span class="who">' + esc(state.name) + '</span>'
       + '<span class="meta">' + timeline.length + ' run' + (timeline.length === 1 ? '' : 's')
-      + ' in ' + esc(state.list) + ' · '
+      + ' in ' + esc(listLabel(state.list)) + '· '
       + (moved ? moved + ' with a change' : 'nothing changed in any of them')
       + (missing > 0 ? ' · not in the list on ' + missing + ' of its runs' : '')
       + '</span>' + control
@@ -741,8 +749,8 @@ const PrioritizationSpecies = (function () {
         messageOnly(opts.inList
           ? '<b>No stored history for this species.</b> A timeline is kept only for species that '
             + 'moved in at least one window, so this one has held the same novelty, status and '
-            + 'projects across every captured run of <code>' + esc(opts.list) + '</code>.'
-          : '<b>No stored history for this species in <code>' + esc(opts.list) + '</code>.</b> '
+            + 'projects across every captured run of <code>' + esc(listLabel(opts.list)) + '</code>.'
+          : '<b>No stored history for this species in <code>' + esc(listLabel(opts.list)) + '</code>.</b> '
             + 'A timeline is kept only for species that moved in at least one window, so either '
             + 'this species has held the same novelty, status and projects across every captured '
             + 'run of that list — or it is not on that list. The two look the same from here.');
@@ -790,6 +798,8 @@ const PrioritizationSpecies = (function () {
     open: open,
     close: close,
     setSince: setSince,
+    /** A tracked list's display name (the AriDE spelling); keys stay as stored. */
+    listLabel: listLabel,
     /** The species currently open, or null — so a host can keep its own row highlighted. */
     openSpecies() { return state.name; },
     element: element,

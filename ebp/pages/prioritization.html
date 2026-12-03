@@ -94,12 +94,12 @@
      species module drew every bar grey. GitHub Pages lets browsers cache for 10
      minutes, so the same mix can follow any deploy. Bump the stamp in every tag
      whenever any of these modules changes. -->
-<script src="./prioritization_trend.js?v=2026-12-03.1"></script>
-<script src="./prioritization_species.js?v=2026-12-03.1"></script>
-<script src="./prioritization_submit.js?v=2026-12-03.1"></script>
-<script src="./prioritization_results.js?v=2026-12-03.1"></script>
-<script src="./prioritization_coverage.js?v=2026-12-03.1"></script>
-<script src="./prioritization_help.js?v=2026-12-03.1"></script>
+<script src="./prioritization_trend.js?v=2026-12-03.2"></script>
+<script src="./prioritization_species.js?v=2026-12-03.2"></script>
+<script src="./prioritization_submit.js?v=2026-12-03.2"></script>
+<script src="./prioritization_results.js?v=2026-12-03.2"></script>
+<script src="./prioritization_coverage.js?v=2026-12-03.2"></script>
+<script src="./prioritization_help.js?v=2026-12-03.2"></script>
 <script src="./site_topbar.js?v=2026-11-18.1"></script>
 
 <script>
@@ -550,7 +550,7 @@
       return;
     }
 
-    document.getElementById('head-name').textContent = who.list;
+    document.getElementById('head-name').textContent = PrioritizationSpecies.listLabel(who.list);
     document.getElementById('head-count').textContent = who.species_count;
     document.getElementById('head-right').hidden = false;
     enableTab('tab-trends');
