@@ -2120,6 +2120,14 @@ const projectsData = [
     longitude: 2.27871,
   },
   {
+    projectName: "aride",
+    continent: "North America",
+    address: "777 E University Dr, Tempe, AZ 85281, USA",
+    website: null,
+    latitude: 33.424564,
+    longitude: -111.928001,
+  },
+  {
     projectName: "i5k",
     continent: "Australia",
     website: "http://i5k.github.io/",

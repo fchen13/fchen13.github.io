@@ -197,7 +197,7 @@ const PrioritizationSubmit = (function () {
             <div class="grp">
               <label class="ebp-field" for="ebp-list">List name
                 <span style="text-transform:none;font-weight:400;color:var(--paper-mute,#6f8a7b)">(optional)</span></label>
-              <input type="text" id="ebp-list" placeholder="e.g. ARIDE Biocollections list"
+              <input type="text" id="ebp-list" placeholder="e.g. AriDE Biocollections list"
                      maxlength="200" autocomplete="off">
               <div class="ebp-hint">Names the results and the workbook
                 (<code>&lt;list name&gt;_prioritization.xlsx</code>). <b>A label only</b>; it doesn't

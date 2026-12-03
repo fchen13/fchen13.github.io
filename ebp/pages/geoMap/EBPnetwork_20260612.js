@@ -596,6 +596,15 @@ const projectsData = [
     longitude: 2.2728,
   },
   {
+    projectName: "Arizona Desert Ecosystems Genomics Project (AriDE)",
+    continent: "North America",
+    type: "Headquarters",
+    address: "777 E University Dr, Tempe, AZ 85281, USA",
+    website: null,
+    latitude: 33.424564,
+    longitude: -111.928001,
+  },
+  {
     projectName: "Canadian BioGenome Project (CanBP)",
     institution: "SickKids Hospital",
     type: "Site",

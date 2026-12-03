@@ -22,8 +22,8 @@
  * payload; this file computes no decisions of its own, and where the payload does
  * not carry something it says so rather than filling the hole.
  *
- * WHAT A 14-LIST VERSION MUST HANDLE THAT ARIDE'S SIX RUNS HID (the mockup is
- * ARIDE-only and assumes all four away):
+ * WHAT A 14-LIST VERSION MUST HANDLE THAT AriDE's SIX RUNS HID (the mockup is
+ * AriDE-only and assumes all four away):
  *
  *   1. `tax` and `proj` CAN BE EMPTY, and that is not "no label". A report
  *      predating the Priority_Note split carried one column, not two — 17 of

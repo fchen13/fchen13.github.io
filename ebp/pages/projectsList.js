@@ -1,4 +1,5 @@
 // 06/21/2026: Updated 65 EBP projects with GoaT-consistent project names and bioproject IDs
+// 12/03/2026: AriDE added (PRJNA1439896; registered at NCBI, not yet in GoaT)
 
 const projectsList = {
     "10kp": "", // 10,000 Plants (10KP)
@@ -10,6 +11,7 @@ const projectsList = {
     "ag100pest": "PRJNA555319", // 100 Pest Genomes (AG100PEST)
     "agc": "", // Amphibian Genomics Consortium (AGC)
     "asg": "PRJEB43743", // Aquatic Symbiosis Genomics Project (ASG)
+    "aride": "PRJNA1439896", // Arizona Desert Ecosystems Genomics Project (AriDE)
     "atlasea": "PRJEB64126", // an Atlas of Eukaryotic Marine Genomes (AtlasSea)
     "ausarg": "PRJNA1075730", // Australian Amphibian and Reptile Genome Initiative (AUSARG)
     "beenome100": "PRJNA923301", // Beenome100 project (BEENOME100)

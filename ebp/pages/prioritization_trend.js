@@ -16,12 +16,12 @@
  *
  * WHERE THE NUMBERS COME FROM. Every figure is read from the §12.3 payload the
  * backend serves at `GET /api/lists/{list}/trend`, which is `list_changelog
- * trend` — the same function the ARIDE deck and the mockup are generated from.
+ * trend` — the same function the AriDE deck and the mockup are generated from.
  * This file computes no counts of its own. Where the payload does not carry
  * something, the panel says so rather than filling the hole.
  *
- * THE THREE THINGS A 14-LIST VERSION MUST HANDLE THAT ARIDE'S SIX RUNS HID
- * (the mockup is ARIDE-only and assumes all three away):
+ * THE THREE THINGS A 14-LIST VERSION MUST HANDLE THAT AriDE's SIX RUNS HID
+ * (the mockup is AriDE-only and assumes all three away):
  *
  *   1. A run can be MISSING a metric entirely. Reports predating the
  *      two-label split or the IUCN join carry no such column, and
@@ -30,7 +30,7 @@
  *      to the floor on a run that simply did not measure. Such runs are left
  *      unplotted and counted in the sub-line.
  *   2. `series_identity` does not hold everywhere. `first_in_genus` is the same
- *      set as the clade-first novelty labels on ARIDE and NOT on Liste_Roscoff;
+ *      set as the clade-first novelty labels on AriDE and NOT on Liste_Roscoff;
  *      `unassigned` is the `not_found` set on current reports and not on MDD's
  *      May runs. A label claiming the identity is wrong on those lists, so the
  *      label changes and — where two real series exist — a second line is
