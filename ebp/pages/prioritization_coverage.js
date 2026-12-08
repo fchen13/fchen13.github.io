@@ -19,17 +19,17 @@
  * THE THREE-WAY SPLIT IS THE WHOLE POINT, and folding it to two would be a lie.
  * Within a phylum a species is one of:
  *
- *   * NOVEL      — would be a first at some level (`Phylogenetic_Novelty` is
- *                  one of the five clade firsts), broken down by how broad that first is.
- *   * COVERED    — an assembly exists, or the taxon is already represented
- *                  (`Species Covered` / `Species First`). A real finding.
- *   * UNASSESSED — `Not Assessed` (`Unknown_G` / `Unknown_S` / `Unknown` until
- *                  2026-12-01): not found in GoaT, or
- *                  found with no lineage. **This is not "no gap here."** A
- *                  phylum that is 40% unassessed is a phylum we cannot speak
- *                  about, and drawing it as covered would turn missing evidence
- *                  into a negative finding — the one error this whole tool
- *                  exists to avoid making.
+ *   * NOVEL        — would be a first at some level (`Phylogenetic_Novelty` is
+ *                    one of the five clade firsts), broken down by how broad that first is.
+ *   * COVERED      — an assembly exists, or the taxon is already represented
+ *                    (`Species Covered` / `Species First`). A real finding.
+ *   * UNDETERMINED — `Not Determined` (`Unknown_G` / `Unknown_S` / `Unknown` until
+ *                    2026-12-01, `Not Assessed` until 2026-12-08): not found in GoaT, or
+ *                    found with no lineage. **This is not "no gap here."** A
+ *                    phylum that is 40% undetermined is a phylum we cannot speak
+ *                    about, and drawing it as covered would turn missing evidence
+ *                    into a negative finding — the one error this whole tool
+ *                    exists to avoid making.
  *
  * Species whose `Phylum` is blank are grouped under a named "lineage not
  * resolved" row rather than dropped, for the same reason: a total that silently
@@ -47,12 +47,12 @@ const PrioritizationCoverage = (function () {
     ['Family First', 'Family'], ['Genus First', 'Genus'],
   ];
   const NOVEL = NOVEL_LEVELS.map((level) => level[0]);
-  const UNASSESSED = ['Not Assessed'];
+  const UNDETERMINED = ['Not Determined'];
 
   /* Every colour here is a label's workbook fill, read from Panel B's table
      (FILL_TAX in prioritization_species.js), so a segment matches the chip in
      Results and the cell in ALL_SPECIES (Fang, 2026-11-06). Novel = the green
-     ramp, darkest = broadest gap; covered = Species First's pale green; not assessable =
+     ramp, darkest = broadest gap; covered = Species First's pale green; not determined =
      solid grey. Grey if this view is ever loaded without Panel B. */
   let warned = false;
   function swatch(label) {
@@ -66,12 +66,12 @@ const PrioritizationCoverage = (function () {
     return found ? found.fill : '#9e9e9e';
   }
 
-  /* Not assessable: solid, like the other segments (Fang, 2026-11-06; it was a
+  /* Not determined: solid, like the other segments (Fang, 2026-11-06; it was a
      hatch). Not the workbook's grey (Unknown_G's BDBDBD when this was set): beside Species First's pale green that
      scores OKLab dE 8.8, under the dataviz floor of 15. #8a8a8a clears covered and
      every green step (worst dE 15.7 normal vision, 8.6 colour-blind) and reads
      against the empty track at 3.2:1. */
-  const UNASSESSED_GREY = '#8a8a8a';
+  const UNDETERMINED_GREY = '#8a8a8a';
 
   const RANKS = ['Phylum', 'Class', 'Order', 'Family', 'Genus'];
 
@@ -145,7 +145,7 @@ const PrioritizationCoverage = (function () {
      the genus step by OKLab dE 16 (dataviz floor 15), the reason the green ramp
      was re-stepped (2026-11-06). (No backticks in this block — it lives inside a
      template literal.) */
-  /* Solid grey; see UNASSESSED_GREY. (No backticks in this block — it lives inside a
+  /* Solid grey; see UNDETERMINED_GREY. (No backticks in this block — it lives inside a
      template literal.) */
   .ebp-cov-bar i.un{background:#8a8a8a;}
 
@@ -184,7 +184,7 @@ const PrioritizationCoverage = (function () {
       const key = String(row[rank] || '').trim() || UNRESOLVED;
       let bucket = buckets.get(key);
       if (!bucket) {
-        bucket = { key: key, total: 0, novel: 0, covered: 0, unassessed: 0, levels: {} };
+        bucket = { key: key, total: 0, novel: 0, covered: 0, undetermined: 0, levels: {} };
         buckets.set(key, bucket);
       }
       bucket.total += 1;
@@ -192,8 +192,8 @@ const PrioritizationCoverage = (function () {
       if (NOVEL.indexOf(label) >= 0) {
         bucket.novel += 1;
         bucket.levels[label] = (bucket.levels[label] || 0) + 1;
-      } else if (UNASSESSED.indexOf(label) >= 0) {
-        bucket.unassessed += 1;
+      } else if (UNDETERMINED.indexOf(label) >= 0) {
+        bucket.undetermined += 1;
       } else {
         bucket.covered += 1;
       }
@@ -231,14 +231,14 @@ const PrioritizationCoverage = (function () {
         + esc(bucket.covered + ' already covered — an assembly exists, or the taxon is already '
           + 'represented by a sequenced species') + '"></i>'
       : '';
-    const unassessed = bucket.unassessed
-      ? '<i class="un" style="flex-grow:' + bucket.unassessed + '" title="'
-        + esc(bucket.unassessed + ' could not be assessed — not found in GoaT, or found without '
+    const undetermined = bucket.undetermined
+      ? '<i class="un" style="flex-grow:' + bucket.undetermined + '" title="'
+        + esc(bucket.undetermined + ' could not be determined — not found in GoaT, or found without '
           + 'lineage. Not the same as “no gap here”; verify these names.') + '"></i>'
       : '';
     const width = Math.min(100, (bucket.total / scaleMax) * 100);
     return '<div class="ebp-cov-bar" style="width:' + width.toFixed(2) + '%">'
-      + segments + covered + unassessed + '</div>';
+      + segments + covered + undetermined + '</div>';
   }
 
   function taxonCell(bucket, expandable, open, id) {
@@ -299,15 +299,15 @@ const PrioritizationCoverage = (function () {
     const total = payload.species_count || (payload.results || []).length;
     const counts = (payload.summary || {}).phylogenetic_novelty || {};
     const novel = NOVEL.reduce((sum, label) => sum + (counts[label] || 0), 0);
-    const unassessed = UNASSESSED.reduce((sum, label) => sum + (counts[label] || 0), 0);
+    const undetermined = UNDETERMINED.reduce((sum, label) => sum + (counts[label] || 0), 0);
     const phyla = group(payload.results || [], 'Phylum');
     const withFirsts = phyla.filter((bucket) => bucket.novel).length;
 
     return `
     <p class="ebp-cov-lede"><b>${num(novel)}</b> of <b>${num(total)}</b> species in this list would be
       the first assembly at some taxonomic level, spread across <b>${num(withFirsts)}</b> of
-      <b>${num(phyla.length)}</b> phyla.${unassessed
-        ? ' <b>' + num(unassessed) + '</b> could not be assessed at all — those are a prompt to check '
+      <b>${num(phyla.length)}</b> phyla.${undetermined
+        ? ' <b>' + num(undetermined) + '</b> could not be determined at all — those are a prompt to check '
           + 'the names, not a finding about the tree.'
         : ''}</p>
 
@@ -316,7 +316,7 @@ const PrioritizationCoverage = (function () {
       ${NOVEL_LEVELS.map((level) => '<span><i style="background:' + novelColor(level[0]) + '"></i>first in '
         + level[1].toLowerCase() + '</span>').join('')}
       <span><i style="background:${swatch('Species First')}"></i>already covered</span>
-      <span><i style="background:${UNASSESSED_GREY}"></i>not assessable</span>
+      <span><i style="background:${UNDETERMINED_GREY}"></i>not determined</span>
     </div>
 
 

@@ -25,7 +25,7 @@
  * interstitial where 12 of 308 names are confirmed against candidate taxa before
  * scoring. No endpoint behind it exists, and inventing a client-side one would
  * be inventing taxonomy. What the backend actually does with a name it cannot
- * resolve is assess it from its genus and report it as `Not Assessed` where it can't
+ * resolve is assess it from its genus and report it as `Not Determined` where it can't
  * + `Species Not in GoaT` — visible in the results table, never silently dropped. The
  * "What happens" card says that rather than promising a review step.
  *

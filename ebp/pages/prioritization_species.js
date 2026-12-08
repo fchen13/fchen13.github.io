@@ -98,7 +98,7 @@ const PrioritizationSpecies = (function () {
     our_logic_changed: { kind: 'ours',
       text: 'Ours — the GoaT record is identical to the previous run, so this came from a change in our own logic.' },
     now_found: { kind: 'source',
-      text: 'Source — GoaT gained a species record for this name. It could not be assessed for project status before.' },
+      text: 'Source — GoaT gained a species record for this name. Its genome status could not be read before.' },
     taxonomy_revised: { kind: 'source',
       text: 'Source — GoaT now files this name under another species, as a synonym or after a genus revision, so it reads that species’ record.' },
     taxonomy_revised_silent: { kind: 'source',
@@ -140,13 +140,13 @@ const PrioritizationSpecies = (function () {
     'Genus First': ['c-novel', 'first genome in its genus, the highest taxonomic level not represented by another species in NCBI'],
     'Species First': ['c-covered', 'no assembly, but not a first at any level — the taxon is already covered'],
     'Species Covered': ['c-covered', 'an assembly already exists for this species, so novelty does not apply'],
-    'Not Assessed': ['c-unknown', 'novelty could not be assessed: the name is not in GoaT, or GoaT holds no lineage for it. The species note says which'],
+    'Not Determined': ['c-unknown', 'novelty could not be determined: the name is not in GoaT, or GoaT holds no lineage for it. The species note says which'],
   };
   /* The live wording with today's names. Two endings dropped as priority
      verdicts (Open's "high priority for sequencing", Species Not in GoaT's
      "before treating it as a sequencing opportunity"), and "or taxonomic
      information is missing" with them: since 2026-11-19 that case is Unknown
-     (Not Assessed since 2026-12-01) novelty with a status of its own (Fang, 2026-11-20). */
+     (Not Assessed 2026-12-01, Not Determined since 2026-12-08) novelty with a status of its own (Fang, 2026-11-20). */
   const PROJ = {
     'Open': ['c-new', 'no assembly, no active EBP project working on the species'],
     'Below EBP Standard': ['c-improve', 'an assembly exists but is not EBP standard, and no project is active'],
@@ -169,8 +169,8 @@ const PrioritizationSpecies = (function () {
      payload that still reaches the page in the old ones, so it reads the same.
      Pinned to LEGACY_LABEL_VALUES in generate_prioritization_tool.py by
      test_label_parity.py. Per column: `Unknown` meant a found species with no
-     lineage in the novelty column (Not Assessed since 2026-12-01, with
-     Unknown_S and Unknown_G), and MDD's not-found spelling in the status column. */
+     lineage in the novelty column (Not Determined since 2026-12-08; with
+     Unknown_S and Unknown_G, Not Assessed from 2026-12-01), and MDD's not-found spelling in the status column. */
   const LEGACY_TAX = {
     'Highest_P': 'Phylum First',
     'Highest_C': 'Class First',
@@ -179,9 +179,10 @@ const PrioritizationSpecies = (function () {
     'Highest_G': 'Genus First',
     'High_S': 'Species First',
     'Already_Covered': 'Species Covered',
-    'Unknown_S': 'Not Assessed',
-    'Unknown_G': 'Not Assessed',
-    'Unknown': 'Not Assessed',
+    'Unknown_S': 'Not Determined',
+    'Unknown_G': 'Not Determined',
+    'Unknown': 'Not Determined',
+    'Not Assessed': 'Not Determined',
   };
   const LEGACY_PROJ = {
     'High_New': 'Open',
@@ -214,7 +215,7 @@ const PrioritizationSpecies = (function () {
   /* Each label's colour is the workbook's: the fill of its cell in ALL_SPECIES. A
      chip, a Results bar and a Coverage segment on this page therefore match the
      Excel file a PI opens (Fang, 2026-11-06). Novelty is the green ramp, darkest =
-     broadest gap; project status is the blue ramp; grey = could not be assessed.
+     broadest gap; project status is the blue ramp; grey = could not be determined.
      [fill, text]. Pinned to NOVELTY_FILLS / GENOME_STATUS_FILLS in
      generate_prioritization_tool.py by test_label_parity.py, which reads these two
      blocks by name. Colours unchanged by the 2026-11 rename. */
@@ -226,7 +227,7 @@ const PrioritizationSpecies = (function () {
     'Genus First': ['#57b058', '#000000'],
     'Species First': ['#a5d6a7', '#000000'],
     'Species Covered': ['#f1f8e9', '#000000'],
-    'Not Assessed': ['#e0e0e0', '#000000'],
+    'Not Determined': ['#e0e0e0', '#000000'],
   };
   const FILL_PROJ = {
     'Open': ['#01579b', '#ffffff'],
