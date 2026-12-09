@@ -172,7 +172,7 @@ const PrioritizationResults = (function () {
   .ebp-firsts b.n{background:#f2f2f2; color:#666666;}
   .ebp-firsts b.u{background:#e0e0e0; color:#415047; border:1px dashed #8a8a8a; box-sizing:border-box;}
   .ebp-na{color:var(--paper-mute,#6f8a7b); cursor:default;}
-  /* The taxon filter that a taxon name on the Species by taxon tab sets, shown
+  /* The taxon filter that a taxon name on the Coverage tab sets, shown
      as a removable chip. */
   .ebp-taxon{display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:4px 6px 4px 11px;
     border-radius:999px; background:var(--ink-3,#14231b); border:1px solid var(--line,#22362b);
@@ -211,7 +211,7 @@ const PrioritizationResults = (function () {
   let sort = { key: 'rank', dir: 1 };
   let charts = [];
   let hooks = {};
-  /* The taxon filter set from the Species by taxon tab's tree: `path`, the
+  /* The taxon filter set from the Coverage tab's tree: `path`, the
      lineage from kingdom down ([{rank, name}], '' for a blank rank), every step of
      which a row must match, so a homonym is told apart by its lineage. An "All
      other N" row also sets `rank` and `others`, the names shown above it at that
@@ -760,7 +760,7 @@ const PrioritizationResults = (function () {
       /** Keep the row highlighted that matches the open timeline. */
       select: markSelected,
       /**
-       * Show one taxon's species: a taxon name clicked on the Species by taxon tab.
+       * Show one taxon's species: a taxon name clicked on the Coverage tab.
        * The other filters are cleared so the count shown equals that row's.
        * Call after the Results view is on screen, or the scroll has nothing to
        * scroll to.
