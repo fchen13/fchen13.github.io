@@ -84,19 +84,19 @@ const PrioritizationSpecies = (function () {
      trying to understand a surprise. */
   const CAUSE = {
     wrong_species: { kind: 'ours',
-      text: 'Ours — the earlier runs had matched the wrong GoaT record, and the correction changed the labels.' },
+      text: 'Tool update — the earlier runs had matched the wrong GoaT record, and the correction changed the labels.' },
     wrong_species_silent: { kind: 'ours',
-      text: 'Ours — the earlier runs had matched the wrong GoaT record. The labels happened to land the same way.' },
+      text: 'Tool update — the earlier runs had matched the wrong GoaT record. The labels happened to land the same way.' },
     rank_granularity: { kind: 'ours',
-      text: 'Ours — the name now resolves to the species-level taxon rather than a subspecies record.' },
+      text: 'Tool update — the name now resolves to the species-level taxon rather than a subspecies record.' },
     rank_granularity_silent: { kind: 'ours',
-      text: 'Ours — the name now resolves to the species-level taxon rather than a subspecies record. No decision moved with it.' },
+      text: 'Tool update — the name now resolves to the species-level taxon rather than a subspecies record. No decision moved with it.' },
     taxon_changed: { kind: 'ours',
-      text: 'Ours — the name resolves to a different GoaT taxon than before, and the kind of move could not be determined.' },
+      text: 'Tool update — the name resolves to a different GoaT taxon than before, and the kind of move could not be determined.' },
     taxon_changed_silent: { kind: 'ours',
-      text: 'Ours — the name resolves to a different GoaT taxon than before. No decision moved with it.' },
+      text: 'Tool update — the name resolves to a different GoaT taxon than before. No decision moved with it.' },
     our_logic_changed: { kind: 'ours',
-      text: 'Ours — the GoaT record is identical to the previous run, so this came from a change in our own logic.' },
+      text: 'Tool update — the GoaT record is identical to the previous run, so this came from a change in the tool’s logic.' },
     now_found: { kind: 'source',
       text: 'Source — GoaT gained a species record for this name. Its genome status could not be read before.' },
     taxonomy_revised: { kind: 'source',
@@ -476,9 +476,8 @@ const PrioritizationSpecies = (function () {
         ? '<div class="ebp-tl-cause ' + known.kind + '">' + esc(known.text) + '</div>'
         : (entry.cause
           ? '<div class="ebp-tl-cause unknown">' + esc(entry.cause) + '</div>'
-          : '<div class="ebp-tl-cause unknown">Cause not recoverable for this window — the '
-            + 'enriched data that would separate a source move from one of ours was overwritten '
-            + 'in place.</div>');
+          : '<div class="ebp-tl-cause unknown">The cause cannot be traced for this window: the '
+            + 'GoaT data that would tell a GoaT change from a tool update was not kept.</div>');
     }
 
     /* The evidence line in full on the first run only; after that, just the
@@ -498,8 +497,8 @@ const PrioritizationSpecies = (function () {
           : (moved ? '' : '<div class="ebp-tl-quiet">no change</div>')))
       + cause
       + (pipelineChange
-        ? '<div class="ebp-tl-pipe">⌁ our pipeline changed on this run — a move here may be ours '
-          + 'rather than the network’s</div>'
+        ? '<div class="ebp-tl-pipe">⌁ the tool was updated on this run, so a move here may come '
+          + 'from the update rather than from GoaT</div>'
         : '')
       + '</div></div>';
   }

@@ -51,19 +51,28 @@ const PrioritizationTrend = (function () {
      so they stay. Line names keep the live wording; label names in the glosses
      are today's, and "the clearest sequencing targets" went as a priority
      verdict (Fang, 2026-11-20). */
+  /* `came` / `went`: the tooltip's words for a species entering and leaving
+     the line's set, in the metric's own terms (Fang, 2026-12-09: "entered,
+     left" read as jargon). */
   const BASE_METRICS = [
     { key: 'open', label: 'Open opportunities',
-      gloss: 'no active project and no assembly' },
+      gloss: 'no active project and no assembly',
+      came: 'became open', went: 'no longer open' },
     { key: 'first_in_genus', label: 'First representative of its taxon',
-      gloss: 'would be the first genome in its genus, or a broader taxon. Identical to the clade-first labels by construction, so it is one line, not two' },
+      gloss: 'would be the first genome in its genus, or a broader taxon. Identical to the clade-first labels by construction, so it is one line, not two',
+      came: 'became first in their taxon', went: 'no longer first' },
     { key: 'active', label: 'Active elsewhere',
-      gloss: 'an EBP project is sequencing this species now (Being Sequenced). Species only at the sample stage are counted separately' },
+      gloss: 'an EBP project is sequencing this species now (Being Sequenced). Species only at the sample stage are counted separately',
+      came: 'started being sequenced', went: 'no longer being sequenced' },
     { key: 'improve', label: 'Improvable assembly',
-      gloss: 'an assembly exists but is not EBP standard, and no project is active' },
+      gloss: 'an assembly exists but is not EBP standard, and no project is active',
+      came: 'became improvable', went: 'no longer improvable' },
     { key: 'unassigned', label: 'Unidentifiable in GoaT',
-      gloss: 'names GoaT returned no species record for. The same set as goat_lookup_status = not_found' },
+      gloss: 'names GoaT returned no species record for. The same set as goat_lookup_status = not_found',
+      came: 'no longer found in GoaT', went: 'now found in GoaT' },
     { key: 'threatened', label: 'Threatened (CR/EN/VU)',
-      gloss: 'IUCN Red List categories CR, EN or VU — a third external source, on its own release schedule' },
+      gloss: 'IUCN Red List categories CR, EN or VU — a third external source, on its own release schedule',
+      came: 'newly threatened', went: 'no longer threatened' },
   ];
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -149,7 +158,7 @@ const PrioritizationTrend = (function () {
   .ebp-trend-legend span{display:inline-flex; align-items:center; gap:6px;}
   .ebp-trend-legend .ln{width:18px; height:2px; border-radius:2px; background:var(--green-glow,#5fd39a);}
   .ebp-trend-legend .ln.dash{background:repeating-linear-gradient(90deg,var(--green-glow,#5fd39a) 0 5px,transparent 5px 9px);}
-  .ebp-trend-legend .pt{width:8px; height:8px; border-radius:50%; background:var(--green-glow,#5fd39a);}
+  .ebp-trend-legend .sh{width:18px; height:12px; border-radius:2px; background:var(--green-glow,#5fd39a); opacity:.14;}
   .ebp-trend-legend .muted{color:var(--paper-mute,#6f8a7b);}
   .ebp-trend-note{display:flex; gap:9px; align-items:flex-start; font-size:13px;
     color:var(--paper-dim,#a6bcaf); margin-top:14px; padding:11px 13px; background:var(--ink-3,#14231b);
@@ -185,19 +194,23 @@ const PrioritizationTrend = (function () {
 
     BASE_METRICS.forEach(function (metric) {
       if (!recorded(metric.key)) return;
-      const spec = { key: metric.key, label: metric.label, gloss: metric.gloss };
+      const spec = { key: metric.key, label: metric.label, gloss: metric.gloss,
+        came: metric.came, went: metric.went };
 
       if (metric.key === 'first_in_genus' && identity.first_in_genus_equals_highest === false) {
         // Liste_Roscoff: six species are Family First with First_in_Genus = No.
         // Calling this line "would be a phylogenetic first" would be a claim
         // this list's own data contradicts.
         spec.label = 'First in genus';
+        spec.came = 'became first in their genus';
         spec.gloss = 'would be the first assembly in its genus. On this list that is NOT the same '
           + 'set as the clade-first novelty labels, so this line stands for first-in-genus only'
           + (notes ? ' (' + notes + ')' : '');
       }
       if (metric.key === 'unassigned' && identity.unassigned_equals_not_found === false) {
         spec.label = 'Labelled Species Not in GoaT';
+        spec.came = 'newly labelled Species Not in GoaT';
+        spec.went = 'no longer labelled so';
         spec.gloss = 'species the report labelled Species Not in GoaT (Not_Assigned before the 2026-11 '
           + 'rename). On this list that is NOT the same '
           + 'set as the names GoaT could not identify, which is the separate line below'
@@ -211,7 +224,8 @@ const PrioritizationTrend = (function () {
     // display rule forbids.
     if (identity.unassigned_equals_not_found === false && recorded('not_found')) {
       metrics.push({ key: 'not_found', label: 'Unidentifiable in GoaT',
-        gloss: 'names GoaT returned no species record for (goat_lookup_status = not_found)' });
+        gloss: 'names GoaT returned no species record for (goat_lookup_status = not_found)',
+        came: 'no longer found in GoaT', went: 'now found in GoaT' });
     }
     return metrics;
   }
@@ -247,25 +261,6 @@ const PrioritizationTrend = (function () {
       }).join('') + '</div>' : '') + '</div>';
   }
 
-  /* "The same N names" holds only while no name entered or left the list.
-     After a list edit the count is the newest run's, and the runs before it
-     were of a slightly different list (Fang, 2026-11-20). */
-  function listEdited(runs) {
-    return runs.some(function (run) { return run.flow && run.flow.membership; });
-  }
-
-  function namesPhrase(payload, runs) {
-    return listEdited(runs)
-      ? 'of this list (' + payload.species_count + ' names now; some were added or removed)'
-      : 'of the same ' + payload.species_count + ' names';
-  }
-
-  /* "10 Oct – 20 Nov 2026": both ends of a window, the year once when shared. */
-  function span(from, to) {
-    return (String(from).slice(0, 4) === String(to).slice(0, 4) ? pretty(from) : prettyYear(from))
-      + ' – ' + prettyYear(to);
-  }
-
   function shell(payload, metrics) {
     const runs = payload.runs;
     return movesCard(payload)
@@ -284,12 +279,13 @@ const PrioritizationTrend = (function () {
       + '<p class="ebp-trend-sub"></p>'
       + '<div class="ebp-canvas-wrap"><canvas height="210"></canvas>'
       + '<div class="ebp-trend-tip"></div></div>'
+      /* One line needs no legend entry; the title names it. The dashed entry
+         appears only on a list where a run is flagged, so nothing explains a
+         mark the chart does not draw (Fang, 2026-12-09). */
       + '<div class="ebp-trend-legend">'
-      + '<span><i class="ln"></i>Source movement</span>'
-      + '<span><i class="ln dash"></i>Window containing a change of ours</span>'
-      + '<span><i class="pt"></i>' + (listEdited(runs)
-        ? 'A dated run of this list'
-        : 'A dated run of the same ' + payload.species_count + ' names') + '</span>'
+      + '<span><i class="sh"></i>Since the date picked above</span>'
+      + (runs.slice(1).some((run) => run.pipeline_change)
+        ? '<span><i class="ln dash"></i>Includes a tool update</span>' : '')
       + '<span class="muted">Vertical axis fitted to the range, not zero-based · hover a point for its window</span>'
       + '</div>'
       + '<div class="ebp-trend-note" hidden><span class="ic">◈</span><span class="ebp-trend-integrity"></span></div>'
@@ -481,6 +477,17 @@ const PrioritizationTrend = (function () {
         y: yAt(point.run.stock[curMetric]),
       }));
 
+      /* the window picked in Since, shaded behind the line so the control
+         shows on the chart (Fang, 2026-12-09) */
+      if (curSince) {
+        const x0 = xAt(curSince), x1 = xAt(runs[runs.length - 1].date);
+        g.save();
+        g.globalAlpha = 0.14;
+        g.fillStyle = green;
+        g.fillRect(x0, padT, x1 - x0, h);
+        g.restore();
+      }
+
       /* the line, one segment at a time so a pipeline-change window can be
          dashed. A segment spanning runs that did not record this metric is
          dashed if ANY run it passes over carries the flag — the change is
@@ -503,38 +510,8 @@ const PrioritizationTrend = (function () {
         g.strokeStyle = surface; g.lineWidth = 2; g.stroke();   // ring, so touching points stay separable
       });
 
-      /* value labels on the endpoints and the extremes only. A number on every
-         point collides at one-day spacing and says nothing on the runs that held
-         steady — the tooltip carries those. The FIRST run to hit each extreme is
-         labelled, so a value held across four runs is not labelled four times. */
-      const label = {};
-      label[0] = 1;
-      label[geom.length - 1] = 1;
-      let iLo = -1, iHi = -1;
-      geom.forEach(function (p, idx) {
-        const v = p.run.stock[curMetric];
-        if (iLo < 0 && v === lo) iLo = idx;
-        if (iHi < 0 && v === hi) iHi = idx;
-      });
-      label[iLo] = 1; label[iHi] = 1;
-      g.textAlign = 'center';
-      g.font = "600 13px 'Libre Franklin',-apple-system,Segoe UI,sans-serif";
-      let lastLabelRight = -1e9;
-      geom.forEach(function (p, idx) {
-        if (!label[idx]) return;
-        const text = String(p.run.stock[curMetric]);
-        const half = g.measureText(text).width / 2 + 5;
-        if (idx !== geom.length - 1 && p.x - half < lastLabelRight) return;   // never overprint
-        // A label sits above its point unless the point is a trough, where
-        // "above" is where the line goes.
-        const up = idx > 0 ? geom[idx - 1].y : 1e9;
-        const dn = idx < geom.length - 1 ? geom[idx + 1].y : 1e9;
-        const trough = Math.min(up, dn) < p.y;
-        g.fillStyle = dim;
-        g.textBaseline = trough ? 'top' : 'alphabetic';
-        g.fillText(text, p.x, trough ? p.y + 11 : p.y - 11);
-        lastLabelRight = p.x + half;
-      });
+      /* No value labels on the points (Fang, 2026-12-09): the tooltip and the
+         axis carry the values. */
 
       /* x labels, suppressed where they would collide — the tooltip carries the
          rest. Only plotted runs are labelled: an axis tick under no point would
@@ -564,31 +541,36 @@ const PrioritizationTrend = (function () {
       });
       if (!near || best > 40) { tip.style.opacity = 0; return; }
 
+      /* What the box sells (Fang, 2026-12-09): the count on that date and how
+         it moved since the run before, in the metric's own words. The
+         all-metrics "N species changed" and "N ours" went: the first is the
+         card above's headline, the second was jargon. A tool update is named
+         only where one moved species. */
+      const m = meta();
       const flow = near.run.flow;
       const at = geom.indexOf(near);
-      let delta = '';
-      if (flow) {
-        const moves = (flow.moves || {})[curMetric];
-        const previous = at > 0 ? geom[at - 1] : null;
-        // The net is only meaningful against a run that measured the same
-        // metric; entered/left is only reported where the window carries it.
-        const net = previous
-          ? near.run.stock[curMetric] - previous.run.stock[curMetric]
-          : null;
-        const parts = [];
-        if (net !== null) {
-          parts.push((net > 0 ? '+' : '') + net + ' since ' + esc(pretty(previous.run.date)));
-        }
-        if (moves) parts.push(moves['in'] + ' entered, ' + moves.out + ' left');
-        if (parts.length) delta += '<div class="tt-d">' + parts.join(' · ') + '</div>';
-        if (flow.changed !== null && flow.changed !== undefined) {
-          delta += '<div class="tt-d">' + flow.changed + ' species changed in this window'
-            + (flow.attributed ? ' · ' + flow.pipeline + ' ours' : ' · cause not recoverable')
-            + '</div>';
-        }
+      const previous = at > 0 ? geom[at - 1] : null;
+      let body = '';
+      if (previous) {
+        // The net only against a run that measured the same metric.
+        const net = near.run.stock[curMetric] - previous.run.stock[curMetric];
+        let text = (net === 0 ? 'No net change' : (net > 0 ? '+' : '') + net)
+          + ' since ' + esc(pretty(previous.run.date));
+        const moves = flow && flow.moves ? flow.moves[curMetric] : null;
+        // A side with no species is left out: "2 no longer first", not
+        // "0 became first in their taxon, 2 no longer first".
+        const sides = [];
+        if (moves && moves['in']) sides.push(moves['in'] + ' ' + esc(m.came || 'entered'));
+        if (moves && moves.out) sides.push(moves.out + ' ' + esc(m.went || 'left'));
+        if (sides.length) text += ': ' + sides.join(', ');
+        body += '<div class="tt-d">' + text + '</div>';
       }
-      tip.innerHTML = '<b>' + near.run.stock[curMetric] + '</b> · ' + esc(meta().label)
-        + '<div class="tt-d">' + esc(prettyYear(near.run.date)) + '</div>' + delta;
+      if (flow && flow.attributed && flow.pipeline) {
+        body += '<div class="tt-d">' + flow.pipeline + ' species moved because of a tool update, '
+          + 'not GoaT</div>';
+      }
+      tip.innerHTML = '<b>' + near.run.stock[curMetric] + '</b> · ' + esc(m.label)
+        + ' · ' + esc(prettyYear(near.run.date)) + body;
       tip.style.opacity = 1;
       // Beside the point, never over it (Fang, 2026-12-09): placed above, a
       // point near the top pushed the box against the top edge and onto the
@@ -615,45 +597,18 @@ const PrioritizationTrend = (function () {
       const last = runs[runs.length - 1];
       const plotted = runs.filter((run) => has(run, curMetric));
       const skipped = runs.length - plotted.length;
-      const first = plotted[0];
-      const newest = plotted[plotted.length - 1];
 
-      /* Worded short (Fang, 2026-11-30). */
-      let text = '<b>' + esc(m.label) + '</b>: ' + esc(m.gloss) + '. '
-        + plotted.length + ' run' + (plotted.length === 1 ? '' : 's') + ' '
-        + namesPhrase(payload, plotted.slice(1)) + ', '
-        + (plotted.length === 1
-          ? esc(prettyYear(newest.date))
-          : esc(span(first.date, newest.date))) + '.';
+      /* The definition only (Fang, 2026-12-09): the run count, date span and
+         Since window were removed — the axis, the shading and the tooltip
+         carry them. */
+      let text = '<b>' + esc(m.label) + '</b>: ' + esc(m.gloss) + '.';
       if (skipped) {
         // Omitted, never zeroed (§12.5). Say which runs are missing from this
         // line, or a shorter line reads as a shorter history.
         text += ' <b>' + skipped + '</b> earlier run' + (skipped === 1 ? '' : 's')
           + ' did not record this metric and ' + (skipped === 1 ? 'is' : 'are') + ' not plotted.';
       }
-
-      const fromRun = runs.filter((run) => run.date === curSince)[0];
       const cum = cumulative[curSince];
-      if (fromRun && has(fromRun, curMetric) && has(newest, curMetric)) {
-        const was = fromRun.stock[curMetric];
-        const now = newest.stock[curMetric];
-        const net = now - was;
-        const moves = cum && cum.moves ? cum.moves[curMetric] : null;
-        /* Both ends of the window: the Since list never offers the newest run,
-           so the end date is otherwise nowhere on screen (Fang, 2026-11-28). */
-        text += '<br><b>' + esc(span(curSince, newest.date)) + '</b>: <b>' + was + ' → ' + now + '</b> '
-          + (net === 0 ? '(no net change)' : '(' + (net > 0 ? '+' : '') + net + ')');
-        if (moves) {
-          // Both counts, not just the net: the net hides what moved (§10a).
-          text += '; <b>' + moves['in'] + '</b> entered, <b>' + moves.out + '</b> left.';
-        } else {
-          text += '.';
-        }
-      } else if (fromRun) {
-        text += '<br>This metric was not recorded at <b>' + esc(pretty(curSince))
-          + '</b>, so there is nothing to compare the current ' + newest.stock[curMetric]
-          + ' against.';
-      }
       subEl.innerHTML = text;
 
       /* The integrity line — generated from the changelog, never authored.
@@ -677,18 +632,17 @@ const PrioritizationTrend = (function () {
           + esc(pretty(curSince)) + '</b>, across ' + cum.windows + ' window'
           + (cum.windows === 1 ? '' : 's') + '. Only ' + (cum.windows === 1 ? 'this window' : 'the last ('
           + esc(pretty(attributed.since)) + ' → ' + esc(pretty(last.date)) + ')')
-          + ' can be cause-attributed: ' + attributed.pipeline + ' of its ' + attributed.changed
-          + ' changes came from a pipeline change.'
+          + ' can be traced to its cause: ' + attributed.pipeline + ' of its ' + attributed.changed
+          + ' changes came from a tool update, not GoaT.'
           + (cum.windows > 1
-            ? ' <b>Cause is not recoverable for the earlier windows</b> — the enriched data that '
-              + 'would separate a source move from one of ours was overwritten in place.'
+            ? ' <b>The cause cannot be traced for the earlier windows</b>: the GoaT data that '
+              + 'would tell a GoaT change from a tool update was not kept.'
             : '');
       } else {
         integrityEl.innerHTML = '<b>' + cum.changed + ' species changed since '
-          + esc(pretty(curSince)) + '.</b> <b>Cause is not recoverable for '
+          + esc(pretty(curSince)) + '.</b> <b>The cause cannot be traced for '
           + (cum.windows === 1 ? 'this window' : 'any of these ' + cum.windows + ' windows')
-          + '</b> — the enriched data that would separate a source move from one of ours was '
-          + 'overwritten in place.';
+          + '</b>: the GoaT data that would tell a GoaT change from a tool update was not kept.';
       }
     }
 
