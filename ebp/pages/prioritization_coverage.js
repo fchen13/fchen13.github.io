@@ -401,19 +401,13 @@ const PrioritizationCoverage = (function () {
     const total = payload.species_count || rows.length;
     const counts = (payload.summary || {}).phylogenetic_novelty || {};
     const novel = NOVEL.reduce((sum, label) => sum + (counts[label] || 0), 0);
-    /* Phyla by name, as the lede always counted them; a blank phylum is not one. */
-    const phyla = new Map();
-    rows.forEach(function (row) {
-      const name = clean(row.Phylum);
-      if (!name) return;
-      phyla.set(name, (phyla.get(name) || false) || NOVEL.indexOf(row.Phylogenetic_Novelty) >= 0);
-    });
-    const withFirsts = Array.from(phyla.values()).filter(Boolean).length;
 
+    /* One sentence (Fang, 2026-12-09). "Spread across N of M phyla" went: M was
+       the list's phyla, which read as the reference's, and the tree shows
+       where the firsts sit. */
     return `<div class="ebp-tx">
     <p class="ebp-cov-lede"><b>${num(novel)}</b> of <b>${num(total)}</b> species in this list would be
-      the first assembly at some taxonomic level, spread across <b>${num(withFirsts)}</b> of
-      <b>${num(phyla.size)}</b> phyla.</p>
+      the first assembly at some taxonomic level.</p>
 
     <div class="ebp-cov-key">
       ${NOVEL_LEVELS.map((level) => '<span><i style="background:' + swatch(level[0]) + '"></i>first in '
