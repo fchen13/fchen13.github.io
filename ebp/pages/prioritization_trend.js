@@ -140,7 +140,8 @@ const PrioritizationTrend = (function () {
   .ebp-trend-tip{position:absolute; pointer-events:none; opacity:0; transition:opacity .12s;
     background:var(--ink-3,#14231b); border:1px solid var(--line,#22362b); border-radius:9px;
     padding:8px 11px; font-size:13px; line-height:1.5; color:var(--paper,#e9f2ec);
-    box-shadow:0 12px 30px rgba(0,0,0,.4); white-space:nowrap; z-index:5;}
+    box-shadow:0 12px 30px rgba(0,0,0,.4); z-index:5;
+    width:max-content; max-width:100%; box-sizing:border-box;}
   .ebp-trend-tip b{color:var(--green-glow,#5fd39a);}
   .ebp-trend-tip .tt-d{color:var(--paper-mute,#6f8a7b);}
   .ebp-trend-legend{display:flex; gap:16px; margin-top:12px; font-size:13px;
@@ -589,9 +590,23 @@ const PrioritizationTrend = (function () {
       tip.innerHTML = '<b>' + near.run.stock[curMetric] + '</b> · ' + esc(meta().label)
         + '<div class="tt-d">' + esc(prettyYear(near.run.date)) + '</div>' + delta;
       tip.style.opacity = 1;
-      const tw = tip.offsetWidth;
-      tip.style.left = Math.max(0, Math.min(near.x - tw / 2, box.width - tw)) + 'px';
-      tip.style.top = Math.max(0, near.y - tip.offsetHeight - 14) + 'px';
+      // Beside the point, never over it (Fang, 2026-12-09): placed above, a
+      // point near the top pushed the box against the top edge and onto the
+      // point. Right if it fits, else left; only a screen too narrow for
+      // either puts it above the point, or below when above has no room.
+      const tw = tip.offsetWidth, th = tip.offsetHeight, gap = 14;
+      const beside = Math.max(0, Math.min(near.y - th / 2, box.height - th));
+      let left, top;
+      if (near.x + gap + tw <= box.width) {
+        left = near.x + gap; top = beside;
+      } else if (near.x - gap - tw >= 0) {
+        left = near.x - gap - tw; top = beside;
+      } else {
+        left = Math.max(0, Math.min(near.x - tw / 2, box.width - tw));
+        top = near.y - th - gap >= 0 ? near.y - th - gap : near.y + gap;
+      }
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
     }
 
     /* ── the sub line and the integrity line ───────────────────────────────── */
