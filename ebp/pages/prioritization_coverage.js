@@ -165,11 +165,11 @@ const PrioritizationCoverage = (function () {
 
   /* Segments size by flex-grow = their species count, so they always fill the bar
      exactly, and a 2px gap of track separates neighbours, so two close colours
-     still read as two. Each bar's LENGTH is its species count on one scale for
-     the whole tree, the largest kingdom (Fang, 2026-11-06: sizes must read as
-     sizes), so a genus reads as a piece of its family. min-width keeps a
-     1-species row visible. */
-  .ebp-cov-bar{display:flex; gap:2px; height:13px; border-radius:4px; overflow:hidden; min-width:6px;
+     still read as two. Every bar fills its column (Fang, 2026-12-09): it shows
+     the taxon's split, and the Species and % of list columns beside it show its
+     size. On one length scale (2026-11-06 until then) the length only repeated
+     % of list, and most genera shrank too far to show their colours. */
+  .ebp-cov-bar{display:flex; gap:2px; height:13px; border-radius:4px; overflow:hidden; width:100%;
     background:var(--ink,#0b1310); border:1px solid var(--line,#22362b);}
   .ebp-cov-bar i{display:block; height:100%; flex:0 1 0; min-width:2px;}
   /* Solid grey; see UNDETERMINED_GREY. (No backticks in this block — it lives
@@ -328,11 +328,10 @@ const PrioritizationCoverage = (function () {
         + esc(split.undetermined + ' could not be determined — not found in GoaT, or found without '
           + 'lineage. Not the same as “no gap here”; verify these names.') + '"></i>'
       : '';
-    const width = Math.min(100, (split.n / scaleMax) * 100);
     const said = num(split.novel) + ' would be firsts, ' + num(split.covered) + ' already covered'
       + (split.undetermined ? ', ' + num(split.undetermined) + ' not determined' : '');
-    return '<div class="ebp-cov-bar" role="img" aria-label="' + esc(said) + '" style="width:'
-      + width.toFixed(2) + '%">' + segments + covered + undetermined + '</div>';
+    return '<div class="ebp-cov-bar" role="img" aria-label="' + esc(said) + '">'
+      + segments + covered + undetermined + '</div>';
   }
 
   function link(inner, n, attrs, what) {
@@ -402,7 +401,6 @@ const PrioritizationCoverage = (function () {
     const total = payload.species_count || rows.length;
     const counts = (payload.summary || {}).phylogenetic_novelty || {};
     const novel = NOVEL.reduce((sum, label) => sum + (counts[label] || 0), 0);
-    const undetermined = UNDETERMINED.reduce((sum, label) => sum + (counts[label] || 0), 0);
     /* Phyla by name, as the lede always counted them; a blank phylum is not one. */
     const phyla = new Map();
     rows.forEach(function (row) {
@@ -415,10 +413,7 @@ const PrioritizationCoverage = (function () {
     return `<div class="ebp-tx">
     <p class="ebp-cov-lede"><b>${num(novel)}</b> of <b>${num(total)}</b> species in this list would be
       the first assembly at some taxonomic level, spread across <b>${num(withFirsts)}</b> of
-      <b>${num(phyla.size)}</b> phyla.${undetermined
-        ? ' <b>' + num(undetermined) + '</b> could not be determined at all — those are a prompt to check '
-          + 'the names, not a finding about the tree.'
-        : ''}</p>
+      <b>${num(phyla.size)}</b> phyla.</p>
 
     <div class="ebp-cov-key">
       ${NOVEL_LEVELS.map((level) => '<span><i style="background:' + swatch(level[0]) + '"></i>first in '
@@ -452,7 +447,6 @@ const PrioritizationCoverage = (function () {
   let index = new Map();       // node key → node
   let treeRanks = [];
   let expanded = new Set();    // keys of the open nodes
-  let scaleMax = 1;            // species in the largest kingdom row
 
   /* Every node the tree lists (shown or blank children, never the folded
      ones), for Expand all. */
@@ -531,7 +525,6 @@ const PrioritizationCoverage = (function () {
     }
     root = buildTree(rows, treeRanks);
     const first = childrenOf(root);
-    scaleMax = Math.max(1, ...first.shown.concat(first.unspec ? [first.unspec] : []).map((k) => k.n));
     /* Kingdoms open onto their phyla at first. */
     expanded = new Set(first.shown.concat(first.unspec ? [first.unspec] : [])
       .filter((k) => !isLeaf(k) && k.kids.size).map((k) => k.key));
