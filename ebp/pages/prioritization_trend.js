@@ -100,7 +100,7 @@ const PrioritizationTrend = (function () {
   const STYLES = `
   .ebp-trend, .ebp-moves{border:1px solid var(--line,#22362b); border-radius:var(--radius,14px);
     background:var(--ink-2,#0f1a14); color:var(--paper,#e9f2ec);}
-  .ebp-moves{padding:18px 22px 20px; margin-bottom:18px;}
+  .ebp-moves{padding:18px 22px 20px; margin-top:18px;}
   .ebp-trend{padding:20px 22px 22px;}
   .ebp-moves h3{font-size:13px; text-transform:uppercase; letter-spacing:.05em;
     color:var(--paper-mute,#6f8a7b); margin:0 0 8px; font-weight:700;}
@@ -160,12 +160,6 @@ const PrioritizationTrend = (function () {
   .ebp-trend-legend .ln.dash{background:repeating-linear-gradient(90deg,var(--green-glow,#5fd39a) 0 5px,transparent 5px 9px);}
   .ebp-trend-legend .sh{width:18px; height:12px; border-radius:2px; background:var(--green-glow,#5fd39a); opacity:.14;}
   .ebp-trend-legend .muted{color:var(--paper-mute,#6f8a7b);}
-  .ebp-trend-note{display:flex; gap:9px; align-items:flex-start; font-size:13px;
-    color:var(--paper-dim,#a6bcaf); margin-top:14px; padding:11px 13px; background:var(--ink-3,#14231b);
-    border:1px solid var(--line,#22362b); border-radius:9px;}
-  .ebp-trend-note .ic{flex:none; color:var(--warn-ink,#e0a760);}
-  .ebp-trend-note b{color:var(--paper,#e9f2ec);}
-  .ebp-trend-note[hidden]{display:none;}
   .ebp-trend-msg{border:1px solid var(--line,#22362b); border-radius:var(--radius,14px);
     background:var(--ink-2,#0f1a14); color:var(--paper-dim,#a6bcaf); padding:20px 22px;
     font-size:13px; line-height:1.6;}
@@ -230,20 +224,31 @@ const PrioritizationTrend = (function () {
     return metrics;
   }
 
-  function movesCard(payload) {
-    const moves = payload.movement_types;
-    if (!moves) return '';
-    const kinds = moves.kinds || [];
-    const membership = moves.membership || 0;
-    const total = moves.external + moves.ours + membership;
-
-    /* The lead is the headline only. The sentences that split it by cause
-       (external sources, our corrections, list membership) were removed at
-       Fang's request, 2026-11-28; the kinds below carry the breakdown. */
+  /* The card follows the Since window (Fang, 2026-12-09): the species that
+     differ between that run and the newest, grouped by what moved them —
+     `cumulative[since].kinds`. A payload pushed before 2026-12-09 has no such
+     groups, and then the card shows the latest window it has, under its own
+     dates. */
+  function movesCard(payload, since) {
+    const runs = payload.runs || [];
+    const cum = (payload.cumulative || {})[since];
+    let total, from, to, kinds;
+    if (cum && cum.kinds) {
+      total = cum.changed; from = since; to = runs[runs.length - 1].date; kinds = cum.kinds;
+    } else if (payload.movement_types) {
+      const moves = payload.movement_types;
+      total = moves.external + moves.ours + (moves.membership || 0);
+      from = moves.since; to = moves.to; kinds = moves.kinds || [];
+    } else {
+      return '';
+    }
+    // A species that moved in two windows for different reasons is under both.
+    const listed = kinds.reduce((sum, kind) => sum + kind.count, 0);
     return '<div class="ebp-moves">'
       + '<h3>What kinds of movement this window contains</h3>'
-      + '<p class="lead"><b>' + total + ' species changed between ' + esc(pretty(moves.since))
-      + ' and ' + esc(pretty(moves.to)) + '.</b>'
+      + '<p class="lead"><b>' + (total === 0 ? 'No species changed' : total + ' species changed')
+      + ' between ' + esc(pretty(from)) + ' and ' + esc(pretty(to)) + '.</b>'
+      + (listed > total ? ' A species that moved more than once is under each kind.' : '')
       + '</p>'
       + (kinds.length ? '<div class="ebp-movegrid">' + kinds.map(function (kind, index) {
         return '<div class="ebp-move" data-kind="' + esc(kind.key) + '">'
@@ -263,8 +268,7 @@ const PrioritizationTrend = (function () {
 
   function shell(payload, metrics) {
     const runs = payload.runs;
-    return movesCard(payload)
-      + '<div class="ebp-trend">'
+    return '<div class="ebp-trend">'
       + '<div class="ebp-trend-head">'
       + '<h2>Source movement over time</h2>'
       + '<span class="ebp-badge">' + runs.length + ' dated runs</span>'
@@ -288,8 +292,8 @@ const PrioritizationTrend = (function () {
         ? '<span><i class="ln dash"></i>Includes a tool update</span>' : '')
       + '<span class="muted">Vertical axis fitted to the range, not zero-based · hover a point for its window</span>'
       + '</div>'
-      + '<div class="ebp-trend-note" hidden><span class="ic">◈</span><span class="ebp-trend-integrity"></span></div>'
-      + '</div>';
+      + '</div>'
+      + '<div class="ebp-moves-host"></div>';
   }
 
   function message(host, html) {
@@ -355,12 +359,10 @@ const PrioritizationTrend = (function () {
     const metricSel = host.querySelector('#ebp-metric');
     const sinceSel = host.querySelector('#ebp-since');
     const subEl = host.querySelector('.ebp-trend-sub');
-    const noteEl = host.querySelector('.ebp-trend-note');
-    const integrityEl = host.querySelector('.ebp-trend-integrity');
+    const movesHost = host.querySelector('.ebp-moves-host');
     const canvas = host.querySelector('canvas');
     const tip = host.querySelector('.ebp-trend-tip');
 
-    const cumulative = payload.cumulative || {};
     const multiYear = runs[0].date.slice(0, 4) !== runs[runs.length - 1].date.slice(0, 4);
     const axisLabel = multiYear ? prettyYear : pretty;
 
@@ -594,7 +596,6 @@ const PrioritizationTrend = (function () {
     /* ── the sub line and the integrity line ───────────────────────────────── */
     function updateText() {
       const m = meta();
-      const last = runs[runs.length - 1];
       const plotted = runs.filter((run) => has(run, curMetric));
       const skipped = runs.length - plotted.length;
 
@@ -608,46 +609,25 @@ const PrioritizationTrend = (function () {
         text += ' <b>' + skipped + '</b> earlier run' + (skipped === 1 ? '' : 's')
           + ' did not record this metric and ' + (skipped === 1 ? 'is' : 'are') + ' not plotted.';
       }
-      const cum = cumulative[curSince];
       subEl.innerHTML = text;
+    }
 
-      /* The integrity line — generated from the changelog, never authored.
-         When the selected window IS the one attributable window, the split is
-         already the headline of the kinds-of-movement card above, so this line
-         stays out of the way rather than restating it. It appears when the
-         window reaches further back — the case the card cannot speak for, and
-         the one where a reader would otherwise assume the whole span is source
-         movement. */
-      if (!cum) {
-        noteEl.hidden = true;
-        integrityEl.innerHTML = '';
-        return;
-      }
-      const attributed = cum.attributed_window;
-      noteEl.hidden = !!(attributed && cum.windows === 1 && payload.movement_types);
-      if (noteEl.hidden) { integrityEl.innerHTML = ''; return; }
-
-      if (attributed) {
-        integrityEl.innerHTML = '<b>' + cum.changed + ' species changed since '
-          + esc(pretty(curSince)) + '</b>, across ' + cum.windows + ' window'
-          + (cum.windows === 1 ? '' : 's') + '. Only ' + (cum.windows === 1 ? 'this window' : 'the last ('
-          + esc(pretty(attributed.since)) + ' → ' + esc(pretty(last.date)) + ')')
-          + ' can be traced to its cause: ' + attributed.pipeline + ' of its ' + attributed.changed
-          + ' changes came from a tool update, not GoaT.'
-          + (cum.windows > 1
-            ? ' <b>The cause cannot be traced for the earlier windows</b>: the GoaT data that '
-              + 'would tell a GoaT change from a tool update was not kept.'
-            : '');
-      } else {
-        integrityEl.innerHTML = '<b>' + cum.changed + ' species changed since '
-          + esc(pretty(curSince)) + '.</b> <b>The cause cannot be traced for '
-          + (cum.windows === 1 ? 'this window' : 'any of these ' + cum.windows + ' windows')
-          + '</b>: the GoaT data that would tell a GoaT change from a tool update was not kept.';
+    /* The card under the chart, for the window picked in Since. The open
+       species keeps its chip marked across a redraw. */
+    function updateCard() {
+      movesHost.innerHTML = movesCard(payload, curSince);
+      // A script-level const, not a window property, so typeof, not window.X.
+      const open = typeof PrioritizationSpecies !== 'undefined' && PrioritizationSpecies.openSpecies
+        ? PrioritizationSpecies.openSpecies() : null;
+      if (open) {
+        movesHost.querySelectorAll('.ebp-sp-chip').forEach(function (chip) {
+          if (chip.dataset.name === open) chip.classList.add('sel');
+        });
       }
     }
 
     /* ── wiring ────────────────────────────────────────────────────────────── */
-    function refresh() { updateText(); draw(); }
+    function refresh() { updateText(); updateCard(); draw(); }
 
     metricSel.addEventListener('change', function () { curMetric = this.value; refresh(); });
     sinceSel.addEventListener('change', function () {
@@ -661,9 +641,8 @@ const PrioritizationTrend = (function () {
     canvas.addEventListener('mouseleave', function () { tip.style.opacity = 0; });
     window.addEventListener('resize', draw);
 
-    const movesEl = host.querySelector('.ebp-moves');
-    if (movesEl) {
-      movesEl.addEventListener('click', function (event) {
+    {
+      movesHost.addEventListener('click', function (event) {
         /* A species name is the entry point to its own timeline — Panel B
            (A-T5). Until that lands, the click is announced and nothing else:
            whoever owns the page decides where a timeline opens. */

@@ -94,7 +94,7 @@
      species module drew every bar grey. GitHub Pages lets browsers cache for 10
      minutes, so the same mix can follow any deploy. Bump the stamp in every tag
      whenever any of these modules changes. -->
-<script src="./prioritization_trend.js?v=2026-12-09.7"></script>
+<script src="./prioritization_trend.js?v=2026-12-09.8"></script>
 <script src="./prioritization_species.js?v=2026-12-09.7"></script>
 <script src="./prioritization_submit.js?v=2026-12-09.5"></script>
 <script src="./prioritization_results.js?v=2026-12-09.5"></script>
@@ -576,11 +576,10 @@
     panel = result.state === 'ok' ? result : null;
     if (panel) panel.redraw();
 
-    /* Panel B sits directly under the card its entry points live in. Where the
-       list has no attributable window there is no card and no chip, so the
-       host stays where it is — below the chart — and nothing opens it from
-       this view until Task 6's results table does. */
-    const moves = host.querySelector('.ebp-moves');
+    /* Panel B sits directly under the card its entry points live in. After
+       the card's host, not the card: the card is redrawn whenever Since moves
+       (2026-12-09), and an open timeline must survive that. */
+    const moves = host.querySelector('.ebp-moves-host');
     if (moves) moves.insertAdjacentElement('afterend', document.getElementById('tl-host-trends'));
 
     tracked = { list: who.list, token: token };
