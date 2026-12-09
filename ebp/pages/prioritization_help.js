@@ -240,7 +240,8 @@ const PrioritizationHelp = (function () {
       ${labelTable('tax', TAX_ORDER, 'Label')}
 
       <h3 id="ebp-help-status">Genome status</h3>
-      <p>What is the EBP network already doing with this species?</p>
+      <p>What is the EBP network already doing with this species? Where the species has an
+        assembly, its level in GoaT (contig, scaffold, chromosome) is shown under the label.</p>
       ${labelTable('proj', PROJ_ORDER, 'Label')}
 
       <h3 id="ebp-help-firsts">The <code>First in…</code> column</h3>

@@ -846,7 +846,16 @@ const PrioritizationSpecies = (function () {
       if (!payload) return payload;
       const summary = payload.summary || {};
       const rows = payload.results || [];
+      /* Old headers, or an old VALUE under today's headers: a run stored
+         2026-11-19 to 2026-12-07 carries Unknown_S / Unknown_G, then Not Assessed,
+         under Phylogenetic_Novelty. Testing headers alone let those through, and
+         Coverage counted them as covered (found 2026-12-08). The backend maps them
+         too; this covers an older backend or a cached response. */
+      const stale = function (kind, counts) {
+        return Object.keys(counts || {}).some((label) => canon(kind, label) !== label);
+      };
       const legacy = ('taxonomic_priority' in summary) || ('project_priority' in summary)
+        || stale('tax', summary.phylogenetic_novelty) || stale('proj', summary.genome_status)
         || (rows.length > 0 && (('Taxonomic_Priority' in rows[0]) || ('Project_Priority' in rows[0])));
       if (!legacy) return payload;
       const columns = [['Taxonomic_Priority', 'Phylogenetic_Novelty', 'tax'],
@@ -857,6 +866,8 @@ const PrioritizationSpecies = (function () {
           if (spec[0] in copy && !(spec[1] in copy)) {
             copy[spec[1]] = canon(spec[2], copy[spec[0]]);
             delete copy[spec[0]];
+          } else if (spec[1] in copy) {
+            copy[spec[1]] = canon(spec[2], copy[spec[1]]);
           }
         });
         return copy;

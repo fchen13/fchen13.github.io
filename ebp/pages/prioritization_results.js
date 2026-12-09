@@ -172,6 +172,17 @@ const PrioritizationResults = (function () {
   .ebp-firsts b.n{background:#f2f2f2; color:#666666;}
   .ebp-firsts b.u{background:#e0e0e0; color:#415047; border:1px dashed #8a8a8a; box-sizing:border-box;}
   .ebp-na{color:var(--paper-mute,#6f8a7b); cursor:default;}
+  /* The taxon filter that a taxon name on the Species by taxon tab sets, shown
+     as a removable chip. */
+  .ebp-taxon{display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:4px 6px 4px 11px;
+    border-radius:999px; background:var(--ink-3,#14231b); border:1px solid var(--line,#22362b);
+    color:var(--paper,#e9f2ec);}
+  .ebp-taxon[hidden]{display:none;}
+  .ebp-taxon button{background:none; border:none; padding:0 5px; font:inherit; font-size:15px; line-height:1;
+    color:var(--paper-dim,#a6bcaf); cursor:pointer;}
+  .ebp-taxon button:hover{color:var(--paper,#e9f2ec);}
+  /* A taxon link scrolls the filter row into view; the margin keeps it below the top bar. */
+  .ebp-filters{scroll-margin-top:84px;}
   .ebp-projects{max-width:230px; overflow:hidden; text-overflow:ellipsis;}
   .ebp-iucn{font-weight:700; font-size:13px;}
   .ebp-iucn.threat{color:var(--red,#e0736a);} .ebp-iucn.lc{color:var(--green-glow,#5fd39a);}
@@ -200,6 +211,16 @@ const PrioritizationResults = (function () {
   let sort = { key: 'rank', dir: 1 };
   let charts = [];
   let hooks = {};
+  /* The taxon filter set from the Species by taxon tab's tree: `path`, the
+     lineage from kingdom down ([{rank, name}], '' for a blank rank), every step of
+     which a row must match, so a homonym is told apart by its lineage. An "All
+     other N" row also sets `rank` and `others`, the names shown above it at that
+     rank: a row matches with any other non-blank name there. `chip` is what the
+     chip says ({rank, name, italic, context}). The filtered count equals the
+     tree row's count. */
+  let taxon = null;
+
+  const clean = (value) => String(value === null || value === undefined ? '' : value).trim();
 
   // ── cell renderers ────────────────────────────────────────────────────────
 
@@ -227,6 +248,17 @@ const PrioritizationResults = (function () {
       return '<b class="' + cls + '" title="' + esc('First in ' + level[1] + ': ' + said) + '">'
         + level[0] + '</b>';
     }).join('') + '</span>';
+  }
+
+  /* The status chip, with GoaT's assembly level under it wherever the species
+     has one (2026-12-08). Level only, never span: see prioritization_species.js
+     for why the two must not be shown together. */
+  function status(row) {
+    const level = clean(row.assembly_level);
+    return chip('proj', row.Genome_Status) + (level
+      ? '<span class="ebp-res-as" title="Assembly level of this species in GoaT">assembly: '
+        + esc(level) + '</span>'
+      : '');
   }
 
   function iucn(row) {
@@ -304,12 +336,29 @@ const PrioritizationResults = (function () {
     return '<tr>'
       + '<td>' + species(row, clickable) + '</td>'
       + '<td>' + chip('tax', row.Phylogenetic_Novelty) + '</td>'
-      + '<td>' + chip('proj', row.Genome_Status) + '</td>'
+      + '<td>' + status(row) + '</td>'
       + '<td>' + firsts(row) + '</td>'
       + '<td>' + projects(row) + '</td>'
       + '<td>' + iucn(row) + '</td>'
       + '<td>' + goat(row) + '</td>'
       + '</tr>';
+  }
+
+  function inTaxon(row) {
+    if (!taxon.path.every((step) => clean(row[step.rank]) === step.name)) return false;
+    if (!taxon.others) return true;
+    const name = clean(row[taxon.rank]);
+    return !!name && !taxon.others.has(name);
+  }
+
+  /* The chip naming the taxon filter, or hidden when there is none. */
+  function drawTaxon() {
+    if (!taxon) { els.taxon.hidden = true; els.taxon.innerHTML = ''; return; }
+    const chip = taxon.chip;
+    const name = chip.italic ? '<i>' + esc(chip.name) + '</i>' : esc(chip.name);
+    els.taxon.innerHTML = esc(chip.rank) + ': ' + name + esc(chip.context || '')
+      + '<button type="button" aria-label="Remove the taxon filter" title="Remove the taxon filter">×</button>';
+    els.taxon.hidden = false;
   }
 
   // ── filter / sort ─────────────────────────────────────────────────────────
@@ -332,6 +381,7 @@ const PrioritizationResults = (function () {
     view = rows.filter(function (row) {
       if (tax && row.Phylogenetic_Novelty !== tax) return false;
       if (proj && row.Genome_Status !== proj) return false;
+      if (taxon && !inTaxon(row)) return false;
       if (!query) return true;
       return ['Scientific Name', 'Species', 'Genus', 'Family', 'Order', 'Class', 'Phylum']
         .some((field) => String(row[field] || '').toLowerCase().indexOf(query) >= 0);
@@ -346,7 +396,7 @@ const PrioritizationResults = (function () {
       return 0;
     });
 
-    els.clear.hidden = !(tax || proj || query);
+    els.clear.hidden = !(tax || proj || query || taxon);
     shown = 0;
     els.body.innerHTML = '';
     more();
@@ -587,6 +637,7 @@ const PrioritizationResults = (function () {
       <div><label for="ebp-f-proj">Status </label>
         <select id="ebp-f-proj">${options(proj, PROJ_RANK, 'All status')}</select></div>
       <input type="search" id="ebp-f-search" placeholder="Search name or lineage…" aria-label="Search species">
+      <span class="ebp-taxon" id="ebp-f-taxon" hidden></span>
       <button type="button" class="ebp-clear" id="ebp-f-clear" hidden>clear filters</button>
       <span class="ebp-count-note" id="ebp-res-count"></span>
     </div>
@@ -626,7 +677,7 @@ const PrioritizationResults = (function () {
    *          onSpecies?: function}} opts
    *        onSpecies(name) — pass only where a tracked list is open; without it
    *        the species names are text rather than links to nothing.
-   * @returns {{redraw: function, select: function, payload: object}}
+   * @returns {{redraw: function, select: function, filterTaxon: function, payload: object}}
    */
   function render(host, opts) {
     injectStyles();
@@ -637,12 +688,15 @@ const PrioritizationResults = (function () {
     const payload = hooks.payload || {};
     rows = payload.results || [];
     sort = { key: 'rank', dir: 1 };
+    taxon = null;
     host.innerHTML = shell(payload, hooks);
 
     els = {
+      filters: host.querySelector('.ebp-filters'),
       tax: host.querySelector('#ebp-f-tax'),
       proj: host.querySelector('#ebp-f-proj'),
       search: host.querySelector('#ebp-f-search'),
+      taxon: host.querySelector('#ebp-f-taxon'),
       clear: host.querySelector('#ebp-f-clear'),
       note: host.querySelector('#ebp-res-count'),
       body: host.querySelector('#ebp-res-body'),
@@ -660,6 +714,14 @@ const PrioritizationResults = (function () {
       els.tax.value = '';
       els.proj.value = '';
       els.search.value = '';
+      taxon = null;
+      drawTaxon();
+      apply();
+    });
+    els.taxon.addEventListener('click', function (event) {
+      if (!event.target.closest('button')) return;
+      taxon = null;
+      drawTaxon();
       apply();
     });
     els.moreBtn.addEventListener('click', more);
@@ -697,6 +759,29 @@ const PrioritizationResults = (function () {
       },
       /** Keep the row highlighted that matches the open timeline. */
       select: markSelected,
+      /**
+       * Show one taxon's species: a taxon name clicked on the Species by taxon tab.
+       * The other filters are cleared so the count shown equals that row's.
+       * Call after the Results view is on screen, or the scroll has nothing to
+       * scroll to.
+       * @param {{path: Array<{rank: string, name: string}>, rank?: string,
+       *          others?: Array<string>, chip: {rank: string, name: string,
+       *          italic?: boolean, context?: string}}} next  See `taxon` above.
+       */
+      filterTaxon(next) {
+        taxon = {
+          path: next.path.map((step) => ({ rank: step.rank, name: clean(step.name) })),
+          rank: next.rank || null,
+          others: next.others ? new Set(next.others.map(clean)) : null,
+          chip: next.chip,
+        };
+        els.tax.value = '';
+        els.proj.value = '';
+        els.search.value = '';
+        drawTaxon();
+        apply();
+        els.filters.scrollIntoView({ block: 'start' });
+      },
     };
   }
 

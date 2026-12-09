@@ -94,12 +94,13 @@
      species module drew every bar grey. GitHub Pages lets browsers cache for 10
      minutes, so the same mix can follow any deploy. Bump the stamp in every tag
      whenever any of these modules changes. -->
-<script src="./prioritization_trend.js?v=2026-12-03.2"></script>
-<script src="./prioritization_species.js?v=2026-12-03.2"></script>
-<script src="./prioritization_submit.js?v=2026-12-03.2"></script>
-<script src="./prioritization_results.js?v=2026-12-03.2"></script>
-<script src="./prioritization_coverage.js?v=2026-12-03.2"></script>
-<script src="./prioritization_help.js?v=2026-12-03.2"></script>
+<script src="./prioritization_trend.js?v=2026-12-09.5"></script>
+<script src="./prioritization_species.js?v=2026-12-09.5"></script>
+<script src="./prioritization_submit.js?v=2026-12-09.5"></script>
+<script src="./prioritization_results.js?v=2026-12-09.5"></script>
+<script src="./prioritization_coverage.js?v=2026-12-09.5"></script>
+<script src="./prioritization_taxa.js?v=2026-12-09.5"></script>
+<script src="./prioritization_help.js?v=2026-12-09.5"></script>
 <script src="./site_topbar.js?v=2026-11-18.1"></script>
 
 <script>
@@ -349,6 +350,10 @@
            run lands; nothing ever lands here. -->
       <button data-tab="coverage" role="tab" type="button" id="tab-coverage" aria-disabled="true"
         data-tip="Opens once a screening run finishes. It shows phylogenetic coverage at the phylum level.">Coverage</button>
+      <!-- The same run counted by taxon, Kingdom to Genus (Fang, 2026-12-09:
+           beside Coverage, not in place of it). -->
+      <button data-tab="taxa" role="tab" type="button" id="tab-taxa" aria-disabled="true"
+        data-tip="Opens once a screening run finishes. It counts the species in your list by kingdom, phylum and each rank down to genus.">Species by taxon</button>
       <!-- unavailable until a tracked list resolves — see the note at the top of this file.
            Only the secretariat can track a list (RUNBOOK_trend_link_for_a_PI), so the
            tip says who to ask; no contact address yet, by choice (Fang, 2026-10-28). -->
@@ -417,6 +422,15 @@
   </div>
 </div>
 
+<!-- ===== SPECIES BY TAXON (2026-12-09) ===== -->
+<div class="view" id="view-taxa">
+  <div class="wrap">
+    <!-- prioritization_taxa.js renders the tree in here, from the submission
+         payload alone — no endpoint, no second fetch. -->
+    <div id="taxa-host"></div>
+  </div>
+</div>
+
 <!-- ===== CHANGES OVER TIME — Panel A (A-T4) ===== -->
 <div class="view" id="view-trends">
   <div class="wrap">
@@ -455,7 +469,7 @@
   const tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
   const views = {
     submit: 'view-submit', results: 'view-results',
-    coverage: 'view-coverage', trends: 'view-trends',
+    coverage: 'view-coverage', taxa: 'view-taxa', trends: 'view-trends',
   };
   function show(name) {
     tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
@@ -687,6 +701,19 @@
       payload: payload,
     });
     enableTab('tab-coverage');
+
+    /* Species by taxon: the same rows counted by taxon, so it too is built
+       from the payload alone. It draws no chart and needs no redraw. A click on
+       a taxon's name opens Results filtered to it; the view is shown first so
+       the filter row has somewhere to scroll to. */
+    PrioritizationTaxa.render(document.getElementById('taxa-host'), {
+      payload: payload,
+      onTaxon: function (taxon) {
+        show('results');
+        if (results) results.filterTaxon(taxon);
+      },
+    });
+    enableTab('tab-taxa');
     PrioritizationHelp.setContext({ referenceCount: payload.reference_species_count || null });
 
     /* The header's list identity is shown for a tracked list only, which is
