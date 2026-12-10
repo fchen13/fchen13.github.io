@@ -20,21 +20,27 @@
 <title>EBP — Species Prioritization</title>
 
 <!--
-  Species prioritization — one page, three views (integration plan §7).
+  Species prioritization — one page, five views (integration plan §7).
 
-  STATE OF THIS FILE. All three views are built. Submit and Results are Task 6
-  (`prioritization_submit.js`, `prioritization_results.js`); "Changes over time"
-  is A-T4's Panel A plus A-T5's Panel B, one species' run-by-run history. Every
-  view runs against the live backend through `services_backend.js`, which holds
-  the one `BACKEND_BASE`.
+  STATE OF THIS FILE. All five views are built. Submit, Results and Coverage are
+  Task 6 (`prioritization_submit.js`, `prioritization_results.js`,
+  `prioritization_coverage.js`); "Changes over time" is A-T4's Panel A plus
+  A-T5's Panel B, one species' run-by-run history; "Weighted score
+  (draft)" is SCORE-1's step 4-0 score page, one static page in an iframe.
+  Every view but the last runs against the live backend through
+  `services_backend.js`, which holds the one `BACKEND_BASE`.
 
-  THE THREE VIEWS ARE NOT THE SAME KIND OF THING, and conflating them is the
+  THE VIEWS ARE NOT ALL THE SAME KIND OF THING, and conflating them is the
   mistake this comment exists to prevent:
 
-    * Submit and Results are keyed by SUBMISSION — anyone may run a list, the
-      opaque submission id is the capability, and the run has no list identity.
+    * Submit, Results and Coverage are keyed by SUBMISSION — anyone may run a
+      list, the opaque submission id is the capability, and the run has no list
+      identity.
     * Changes over time is keyed by TRACKED LIST — a per-list capability token,
       issued by the secretariat, and the CLI is the only thing that writes runs.
+    * Weighted score (draft) is keyed by nothing: the AriDE master's data sits
+      inline in `weighted_score.html`, the same for every visitor. The list
+      values a reader types in stay in that reader's browser.
 
   So the Trend tab is ABSENT rather than empty when no `?list=` token resolves
   (§7a): an empty chart would read as "this list has never moved" instead of
@@ -66,6 +72,8 @@
   poll if that run is still going), `?list=<token>` opens the trend, and the two
   compose. The submission id is put in the address bar the moment the server
   issues one, not when the run finishes — a background run outlives the tab.
+  `?tab=<name>` opens a tab by its `data-tab` name if it is available, and wins
+  over both: `?tab=score` is the link that sends a reader to the score page.
 
   Deviations from STYLE_SPEC.md, deliberate, for the record:
     * Dark by default (botanical-ink), matching the tool mockups and
@@ -228,7 +236,7 @@
   .head-stat .hname{font-size:15px; font-weight:700; color:var(--paper); letter-spacing:-.01em;}
   .head-stat .hl{font-size:13px; color:var(--paper-mute);}
   .head-stat .hl b{color:var(--paper-dim); font-weight:700;}
-  /* All four tabs are always shown, so at phone width the bar scrolls sideways
+  /* All five tabs are always shown, so at phone width the bar scrolls sideways
      on its own rather than widening the page. */
   .tabs{display:flex; gap:4px; margin-top:18px; overflow-x:auto; scrollbar-width:none;}
   .tabs::-webkit-scrollbar{display:none;}
@@ -256,6 +264,13 @@
   .origin-warning-wrap{padding-bottom:0;}
 
   .view{display:none;} .view.on{display:block;}
+  /* Weighted score (draft): one frame, the width of the window and the height
+     of what is left of it under the tab bar (fitScore below), so the page inside
+     scrolls on its own. It centres its own column at .wrap's width, so its cards
+     line up with the tab bar. The negative margin takes back the header's 22px;
+     the framed page starts its column 22px down, as every other view does. */
+  .view-score{margin-top:-22px;}
+  .score-frame{display:block; width:100%; border:0; background:var(--ink);}
   .view-head{margin-bottom:18px;}
   /* .row is for a view whose heading carries actions (Results). The Trend view
      deliberately keeps the plain block form — it has none. */
@@ -354,6 +369,13 @@
            tip says who to ask; no contact address yet, by choice (Fang, 2026-10-28). -->
       <button data-tab="trends" role="tab" type="button" id="tab-trends" aria-disabled="true"
         data-tip="Opens from a private link the EBP secretariat sends when they track your list. It shows how a list’s labels change between runs.">Changes over time</button>
+      <!-- Always available: it needs no submission. SCORE-1 step 4-0 (the backend
+           repo's docs/weighted_score_plan.md): the weighted priority score on the
+           AriDE master, a draft for review, built by its
+           docs/score_page/build_weighted_score_page.py. Stage 5 leaves this tab and
+           weighted_score.html out of the upstream copy; step 4d's real score
+           replaces them. -->
+      <button data-tab="score" role="tab" type="button" id="tab-score">Weighted score (draft)</button>
     </div>
   </div>
 </header>
@@ -432,6 +454,13 @@
   </div>
 </div>
 
+<!-- ===== WEIGHTED SCORE (DRAFT) — SCORE-1 step 4-0 ===== -->
+<!-- No .wrap: the frame spans the window (see .score-frame). It is created on
+     the tab's first click, so its ~300 KB never loads with the page. -->
+<div class="view view-score" id="view-score">
+  <div id="score-host"></div>
+</div>
+
 <div class="site-footer">
   Data sources: <a href="https://goat.genomehubs.org" target="_blank" rel="noopener noreferrer">Genomes on a Tree (GoaT)</a> · <a href="https://www.iucnredlist.org" target="_blank" rel="noopener noreferrer">IUCN Red List</a>
 </div>
@@ -456,7 +485,7 @@
   const tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
   const views = {
     submit: 'view-submit', results: 'view-results',
-    coverage: 'view-coverage', trends: 'view-trends',
+    coverage: 'view-coverage', trends: 'view-trends', score: 'view-score',
   };
   function show(name) {
     tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
@@ -469,6 +498,46 @@
     // flip like the others.)
     if (name === 'trends' && panel) panel.redraw();
     if (name === 'results' && results) results.redraw();
+    if (name === 'score') openScore();
+  }
+
+  /* ── Weighted score (draft) — SCORE-1 step 4-0 ──
+     The score page carries the AriDE master inline (~300 KB), so its frame is
+     made on the tab's first click, after the view is on screen (the page sizes
+     its chart from its width), and is kept, state and all, when the tab is left.
+     fitScore gives it the height left under the tab bar; on a window too short
+     for that, the floor applies and this page scrolls as well. At 1,280 px the
+     header ends near 274 px, so a 360 px floor keeps this page still on a window
+     down to about 680 px tall (1366x768 and 1280x720 laptops included). */
+  const SCORE_SRC = './weighted_score.html?v=2026-12-10.6';
+  const SCORE_MIN_HEIGHT = 360;
+  let scoreFrame = null;
+  function fitScore() {
+    if (!scoreFrame || !document.getElementById('view-score').classList.contains('on')) return;
+    const top = scoreFrame.getBoundingClientRect().top + window.scrollY;
+    const below = document.body.offsetHeight - top - scoreFrame.offsetHeight;   // the footer
+    const height = Math.max(SCORE_MIN_HEIGHT, Math.floor(window.innerHeight - top - below));
+    if (height !== scoreFrame.offsetHeight) scoreFrame.style.height = height + 'px';
+  }
+  function openScore() {
+    if (!scoreFrame) {
+      scoreFrame = document.createElement('iframe');
+      scoreFrame.className = 'score-frame';
+      scoreFrame.title = 'Weighted score (draft)';
+      scoreFrame.src = SCORE_SRC;
+      document.getElementById('score-host').appendChild(scoreFrame);
+      /* Whatever moves the frame's top changes the body's height: the top bar
+         mounting, the web font arriving, a tracked list's name. Refit a frame
+         later, so the refit is never inside the observer's own callback. */
+      let queued = false;
+      new ResizeObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; fitScore(); });
+      }).observe(document.body);
+      window.addEventListener('resize', fitScore);
+    }
+    fitScore();
   }
   /* Tabs that are not available yet are shown, marked aria-disabled, and
      explain themselves in a tip instead of opening (Fang, 2026-11-29). Not the
@@ -633,6 +702,9 @@
     const params = new URLSearchParams(window.location.search);
     if (params.get('submission') === id) return;
     params.set('submission', id);
+    // The run is what this address opens now; a `?tab=` the visitor arrived
+    // with would send a reload somewhere else.
+    params.delete('tab');
     window.history.replaceState({}, '', window.location.pathname + '?' + params.toString());
   }
 
@@ -753,13 +825,20 @@
   /* ── bootstrap ──
      The tracked list resolves first: it decides whether the Trend tab exists at
      all, and whether a results row can open a species timeline. A submission
-     link then wins the opening view, being the more specific of the two. */
+     link then wins the opening view, being the more specific of the two, and a
+     `?tab=` link wins over both, since it names the view outright. A tab that
+     does not exist, or is not available yet, is ignored. */
   (async function boot() {
     const params = new URLSearchParams(window.location.search);
     const token = params.get('list');
     const submissionId = params.get('submission');
+    const tab = params.get('tab');
     if (token) await openTrackedList(token);
     if (submissionId) await openSubmission(submissionId);
+    if (tab) {
+      const button = tabs.filter(function (b) { return b.dataset.tab === tab; })[0];
+      if (button && !isUnavailable(button)) show(tab);
+    }
   })();
 })();
 </script>
