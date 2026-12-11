@@ -89,8 +89,11 @@ details summary{cursor:pointer;font-weight:650;font-size:13px;color:var(--green-
 .pt th.num,.pt td.num{text-align:right}
 .fine{color:var(--paper-mute);font-size:13px;line-height:1.55;margin:6px 0 0}
 .nd{color:var(--paper-mute);font-size:12px}
-.rules{margin:12px 0 0;padding-left:18px;columns:2 320px;column-gap:44px;color:var(--paper-dim);font-size:13px;line-height:1.65}
-.rules li{margin-bottom:4px;break-inside:avoid} .rules b{color:var(--paper)}
+/* The two rules side by side, filling the card as the lede's blocks do (Fang, 2026-12-10). */
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px;margin:12px 0 0;padding:0;list-style:none;
+  color:var(--paper-dim);font-size:13px;line-height:1.65}
+.rules b{color:var(--paper)}
+@media (max-width:820px){.rules{grid-template-columns:1fr}}
 
 /* weights */
 .controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px}
@@ -218,7 +221,6 @@ footer{color:var(--paper-mute);font-size:13px;line-height:1.6;margin-top:4px}
       <div class="pts"><div class=pt><h4>Phylogenetic novelty</h4><table><thead><tr><th>Value</th><th class=num>Points</th></tr></thead><tbody><tr><td>Phylum First</td><td class=num>5</td></tr><tr><td>Class First</td><td class=num>5</td></tr><tr><td>Order First</td><td class=num>5</td></tr><tr><td>Family First</td><td class=num>4</td></tr><tr><td>Genus First</td><td class=num>3</td></tr><tr><td>Species First</td><td class=num>2</td></tr><tr><td>Species Covered</td><td class=num>1</td></tr><tr><td>Not Determined <span class=nd>(no data)</span></td><td class=num>0</td></tr></tbody></table><p class=fine>Phylum, Class and Order First all earn 5.</p></div><div class=pt><h4>Genome status</h4><table><thead><tr><th>Value</th><th class=num>Points</th></tr></thead><tbody><tr><td>Open</td><td class=num>5</td></tr><tr><td>Below EBP Standard</td><td class=num>4</td></tr><tr><td>Sampled</td><td class=num>3</td></tr><tr><td>Being Sequenced</td><td class=num>2</td></tr><tr><td>Meets EBP Standard</td><td class=num>1</td></tr><tr><td>Species Not in GoaT <span class=nd>(no data)</span></td><td class=num>0</td></tr></tbody></table><p class=fine>Absence from GoaT is not evidence for Open.</p></div><div class=pt><h4>IUCN (global assessments only)</h4><table><thead><tr><th>Value</th><th class=num>Points</th></tr></thead><tbody><tr><td>CR</td><td class=num>5</td></tr><tr><td>EW</td><td class=num>4</td></tr><tr><td>EN</td><td class=num>4</td></tr><tr><td>VU</td><td class=num>3</td></tr><tr><td>NT</td><td class=num>2</td></tr><tr><td>LR/cd (Lower Risk / conservation dependent, folded into NT in 2001)</td><td class=num>2</td></tr><tr><td>LC</td><td class=num>1</td></tr><tr><td>EX</td><td class=num>0</td></tr><tr><td>DD, NE, Not applicable <span class=nd>(no data)</span></td><td class=num>0</td></tr></tbody></table><p class=fine>NE means the species is not on the Red List under this name. EX is a real assessment that scores 0: the loss has already happened.</p></div><div class=pt><h4>Bioeconomy, Biomedical, Other</h4><p class=fine>The list holder's own value, a whole number from 0 to 5. A blank or invalid value is no data.</p></div></div>
       <ul class="rules">
         <li><b>Basis</b> reads "k of n": n is the number of components the list has data for, k the number with data for this species. It shows how much of a score rests on missing data.</li>
-        <li><b>IUCN counts only global assessments.</b> A scope that contains "Global", or a blank scope, counts. A regional-only assessment (for example "Europe") is no data.</li>
         <li><b>No rank is given.</b> Rows keep the order of the prioritization results until you sort a column.</li>
       </ul>
     </details>
