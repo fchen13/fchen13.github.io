@@ -218,7 +218,7 @@ button.clear-entry:disabled{opacity:.55;cursor:default}
       <p><b>Weights.</b> You decide how much each component counts by giving it a weight from 0 to 10, with its slider or its box. Only the ratios matter: 5, 5, 5 counts the same as 10, 10, 10. A weight of 0 leaves the component out.</p>
       <p><b>Shares.</b> The page turns the weights into shares of the score that add up to 100%. Three components weighted 10, 5 and 5 get 50%, 25% and 25%.</p>
       <p><b>No data.</b> A component with no data for a species earns it 0 points. A component that no species on the list has data for is left out, and its share goes to the others.</p>
-      <p><b>Score.</b> The score adds up facts with weights you choose. A species collects each share in proportion to its points: 5 points collect all of it, 3 points three fifths. As a formula: Score = Σ share × points ÷ 5, over the components in use, to one decimal. With the three list criteria left out and equal weights, novelty, status and IUCN hold 33.3% each, so an Open (5 points), Genus First (3) species with no IUCN assessment (0) scores 33.3 + 20.0 + 0 = 53.3. Scores compare within this list, not across lists.</p>
+      <p><b>Score.</b> The score adds up facts with weights you choose. A species collects each share in proportion to its points: 5 points collect all of it, 3 points three fifths. As a formula: Score = 100 × Σ share × points ÷ 5, over the components in use, to one decimal. Scores run from 0 to 100, and 100 means full points on every component in use. With the three list criteria left out and equal weights, novelty, status and IUCN hold 33.3% each, so an Open (5 points), Genus First (3) species with no IUCN assessment (0) scores 33.3 + 20.0 + 0 = 53.3. Scores compare within this list, not across lists.</p>
       <p><b>Explore.</b> Try the presets, then move single sliders. Hover over any score to see how it is made, and over a label for its points.</p>
     </div>
     <details>
@@ -722,7 +722,7 @@ function tipScore(r) {
     el('div', null, [el('span', { cls: 'big', text: fmt(r.sd) }), el('span', { cls: 'muted', text: '  basis ' + r.k + ' of ' + L.length })]),
     el('table', null, [el('thead', null, [el('tr', null, [el('th', { text: 'Component' }), el('th', { cls: 'r', text: 'Points' }),
       el('th', { cls: 'r', text: 'Share' }), el('th', { cls: 'r', text: 'Adds' })])]), el('tbody', null, rows)]),
-    el('div', { cls: 'muted', style: 'margin-top:6px', text: '"Adds" = share × points ÷ 5, rounded so they sum to the score.' })];
+    el('div', { cls: 'muted', style: 'margin-top:6px', text: '"Adds" = 100 × share × points ÷ 5, rounded so they sum to the score.' })];
 }
 function tipLabel(kind, r) {
   if (kind === 'iu') {
