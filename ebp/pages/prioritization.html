@@ -225,8 +225,10 @@
   .crumb{font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--green-glow); font-weight:700;}
   .subhead h1{font-size:clamp(22px,3vw,28px); margin:6px 0 8px; font-weight:800; letter-spacing:-.02em; text-wrap:balance;}
   /* Full page width — it sits below .headrow rather than inside .head-left, so
-     it is not competing with the list stat for horizontal space. */
-  .subhead .sub{font-size:14px; color:var(--paper-dim); line-height:1.55; margin:8px 0 0;
+     it is not competing with the list stat for horizontal space. One line in the
+     1,180px column (Fang, 2026-12-10): at 14px the sentence is 16px too long, so
+     it takes the site's 13px floor and fits from a window about 1,130px wide. */
+  .subhead .sub{font-size:13px; color:var(--paper-dim); line-height:1.55; margin:8px 0 0;
     text-wrap:pretty;}
   .headrow{display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap;}
   .headrow .head-left{min-width:0; flex:1 1 420px;}
@@ -509,7 +511,7 @@
      for that, the floor applies and this page scrolls as well. At 1,280 px the
      header ends near 274 px, so a 360 px floor keeps this page still on a window
      down to about 680 px tall (1366x768 and 1280x720 laptops included). */
-  const SCORE_SRC = './weighted_score.html?v=2026-12-10.11';
+  const SCORE_SRC = './weighted_score.html?v=2026-12-10.12';
   const SCORE_MIN_HEIGHT = 360;
   let scoreFrame = null;
   function fitScore() {

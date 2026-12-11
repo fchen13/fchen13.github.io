@@ -173,11 +173,13 @@ td.dl.zero{color:var(--paper-mute)}
 table.sp.show-pts .col-pts,table.sp.show-in .col-in,table.sp.show-cmp .col-cmp{display:table-cell}
 /* A list value: a whole number 0-5, as the host's inputs. Anything else is no data, outlined.
    With the boxes shown, the table tightens so that all three fit beside Score and Basis at 1,280 px:
-   headers may take two lines ("Bio-economy" breaks at its soft hyphen) and cells lose 3 px a side. */
-table.sp.show-in th{white-space:normal;vertical-align:bottom}
-table.sp.show-in th,table.sp.show-in td{padding-left:7px;padding-right:7px}
+   headers may take two lines ("Bio-economy" breaks at its soft hyphen) and cells lose 4 px a side.
+   "Results order" (2026-12-10) is wider than "#" was, so the headers also drop their letter-spacing
+   and the boxes are 42 px wide, room for one digit and the spin buttons. */
+table.sp.show-in th{white-space:normal;vertical-align:bottom;letter-spacing:0}
+table.sp.show-in th,table.sp.show-in td{padding-left:6px;padding-right:6px}
 td.in{padding-top:5px;padding-bottom:5px}
-td.in input{width:48px;font:inherit;font-size:13px;padding:4px 6px;background:var(--ink);border:1px solid var(--line);
+td.in input{width:42px;font:inherit;font-size:13px;padding:4px 6px;background:var(--ink);border:1px solid var(--line);
   border-radius:6px;color:var(--paper);text-align:right;font-variant-numeric:tabular-nums}
 td.in input:invalid{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 button.clear-entry{font:inherit;font-size:13px;font-weight:600;background:var(--ink-2);color:var(--paper-dim);
@@ -202,7 +204,7 @@ button.clear-entry:disabled{opacity:.55;cursor:default}
 </head>
 <body>
 <div class="wrap">
-  <h1>Weighted priority score on the AriDE master species list</h1>
+  <h1>Weighted priority score on the AriDE master species list (9 Dec 2026)</h1>
 
   <section class="card lede">
     <h2>What the score is</h2>
@@ -241,7 +243,7 @@ button.clear-entry:disabled{opacity:.55;cursor:default}
       <select id="f-st" aria-label="Filter by genome status"></select>
       <select id="f-iu" aria-label="Filter by IUCN"></select>
       <select id="f-cl" aria-label="Filter by class"></select>
-      <span class="chip-filter" id="f-bin"><span id="f-bin-t"></span><button type="button" aria-label="Clear score band filter">×</button></span>
+      <span class="chip-filter" id="f-bin"><span id="f-bin-t"></span><button type="button" aria-label="Clear score filter">×</button></span>
       <label><input type="checkbox" id="show-pts"> Show points</label>
       <label title="Shows a Bioeconomy, Biomedical and Other column. Each takes a whole number from 0 to 5; blank is no data."><input type="checkbox" id="show-entry"> Enter list values</label>
       <button type="button" class="clear-entry" id="clear-entry" hidden disabled>Clear values</button>
@@ -255,7 +257,7 @@ button.clear-entry:disabled{opacity:.55;cursor:default}
   <section class="card" aria-labelledby="s-h">
     <h2 id="s-h">How the scores spread</h2>
     <div id="hist"></div>
-    <div class="hist-cap"><span>Species per score band (width 5). Hover over a bar for its mix; click it to list those species in the table above.</span><span id="hist-n"></span></div>
+    <div class="hist-cap"><span id="hist-what">Species per score band (width 5). Hover over a bar for its mix; click it to list those species in the table above.</span><span id="hist-n"></span></div>
   </section>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -267,7 +269,10 @@ const D = JSON.parse(document.getElementById('score-data').textContent);
 const ROWS = D.rows, COMP = D.components, PRESETS = D.presets, PTS = D.points;
 const KEYS = COMP.map(c => c.key);
 const NAME = Object.fromEntries(COMP.map(c => [c.key, c.name]));
-const THREAT = new Set(['CR', 'EN', 'VU', 'EW']);
+/* The IUCN groups of the filter and the bar mix. IUCN's threatened set is CR, EN and VU, so EW is named
+   beside them rather than called threatened (outside review, 2026-12-10); its points do not change. */
+const IU_GROUP = { threat: ['CR', 'EN', 'VU', 'EW'], 'nt-lc': ['NT', 'LR/cd', 'LC'], ex: ['EX'] };
+const THREAT = new Set(IU_GROUP.threat);
 const $ = id => document.getElementById(id);
 const el = (tag, props, kids) => {
   const e = document.createElement(tag);
@@ -293,6 +298,11 @@ ROWS.forEach((r, i) => {
   r.iuGroup = !iuData ? 'nodata' : THREAT.has(r.ic) ? 'threat' : r.ic === 'EX' ? 'ex' : 'nt-lc';
 });
 const ANY = Object.fromEntries(KEYS.map(k => [k, ROWS.some(r => r.h[k])]));
+/* Each IUCN group is named by its categories that occur on this list, for example "CR, EN, VU or EW". */
+const orList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
+const IU_LABEL = Object.fromEntries(Object.entries(IU_GROUP).map(([g, cs]) =>
+  [g, orList(cs.filter(c => ROWS.some(r => r.h.iu && r.ic === c)))]));
+IU_LABEL.nodata = 'No IUCN data';
 /* The list's own values (Bioeconomy, Biomedical, Other) start blank and count once the reader
    types a whole number 0-5 for some species. ENTERED counts the rows with one. */
 const ENTRY = COMP.filter(c => c.entry).map(c => c.key);
@@ -328,6 +338,12 @@ function buildWeights() {
     const card = el('div', { cls: 'w' }, [el('div', { cls: 'top' }, [title, share]), el('div', { cls: 'row' }, [range, weight]), why]);
     const set = v => { v = Math.max(0, Math.min(10, Math.round(+v || 0))); state.w[c.key] = v; range.value = v; num.value = v; schedule(); };
     range.addEventListener('input', () => set(range.value));
+    // The box counts as soon as it holds a whole number from 0 to 10, with no Enter needed (outside review,
+    // 2026-12-10); leaving it turns whatever it holds into one.
+    num.addEventListener('input', () => {
+      if (num.value === '' || !num.validity.valid) return;
+      state.w[c.key] = +num.value; range.value = num.value; schedule();
+    });
     num.addEventListener('change', () => set(num.value));
     wEls[c.key] = { card, range, num, pct, why };
     box.append(card);
@@ -353,7 +369,10 @@ function paintWeights(L) {
     e.range.disabled = e.num.disabled = !inList;
     e.pct.textContent = inList && sw ? pctText(state.w[c.key], sw) : '—';
     const why = [];
-    if (c.entry && inList) why.push('values for ' + n0(ENTERED[c.key]) + ' species');
+    // How far the list values reach (outside review, 2026-12-10): a species without one scores 0 on that
+    // component, so a few typed values move every score.
+    if (c.entry && inList) why.push(ENTERED[c.key] === ROWS.length ? 'values for all ' + n0(ROWS.length) + ' species'
+      : 'values for ' + n0(ENTERED[c.key]) + ' of ' + n0(ROWS.length) + ' species' + (state.w[c.key] > 0 ? '; the others score 0 here' : ''));
     if (inList && state.w[c.key] === 0) why.push('weight 0: left out');
     if (!inList) why.push(c.entry ? 'no values yet: type them into the species table' : 'no data in this list');
     e.why.textContent = why.join(' · ');
@@ -366,22 +385,42 @@ function paintWeights(L) {
 }
 
 /* ---- histogram ---- */
-const NBIN = 20;
+/* One bar per score when there are 20 or fewer distinct scores, else bands of width 5, the top one closed
+   at 100. At equal weights on the prioritization results alone every score is a multiple of 6.7, and
+   bands of 5 left bands that no score can reach, which read as a pattern in the data (outside review,
+   2026-12-10). Both kinds sit on one 0-100 axis with half a band of room at each end, so a bar at 0 or
+   100 stays in the plot. A picked bar filters the table on its own range (its band, or its one score),
+   which holds while values are typed; a slider or preset that takes the bar away clears it. */
+const NBIN = 20, MAX_BARS = 20;
 const binOf = s => Math.min(NBIN - 1, Math.floor(s / 5 + 1e-9));
-const binLabel = b => (b * 5) + '–' + (b === NBIN - 1 ? 100 : b * 5 + 5);
+function histGroups() {
+  const scored = ROWS.filter(r => r.sd != null);
+  const vals = [...new Set(scored.map(r => r.sd))].sort((a, b) => a - b);
+  if (vals.length <= MAX_BARS) {
+    const by = new Map(vals.map(v => [v, []]));
+    scored.forEach(r => by.get(r.sd).push(r));
+    return { perScore: true, groups: vals.map(v => ({ key: 's' + v.toFixed(1), at: v, label: v.toFixed(1), rows: by.get(v), test: s => s === v })) };
+  }
+  const bins = Array.from({ length: NBIN }, () => []);
+  scored.forEach(r => bins[binOf(r.sd)].push(r));
+  return { perScore: false, groups: bins.map((rows, b) => ({ key: 'b' + b, at: b * 5 + 2.5, label: (b * 5) + '–' + (b === NBIN - 1 ? 100 : b * 5 + 5),
+    rows, test: s => binOf(s) === b })).filter(g => g.rows.length) };
+}
 function niceMax(v) { const steps = [1, 2, 2.5, 5, 10]; const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))));
   for (const s of steps) if (s * p >= v) return s * p; return 10 * p; }
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; };
 function paintHist() {
   const box = $('hist'); box.textContent = '';
-  const bins = Array.from({ length: NBIN }, () => []);
-  ROWS.forEach(r => { if (r.sd != null) bins[binOf(r.sd)].push(r); });
+  const { perScore, groups } = histGroups();
   const W = Math.max(480, box.clientWidth || 900), H = 210, m = { l: 44, r: 8, t: 18, b: 26 };
-  const pw = W - m.l - m.r, ph = H - m.t - m.b, slot = pw / NBIN, bw = Math.min(24, slot - 2);
-  const maxN = Math.max(...bins.map(b => b.length)), top = niceMax(maxN);
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const X = v => m.l + (v + 2.5) * pw / 105, band = 5 * pw / 105;  // the 0-100 axis and a band of 5, in px
+  const gaps = groups.slice(1).map((g, i) => X(g.at) - X(groups[i].at));
+  const bw = Math.max(3, Math.min(24, band - 2, ...gaps.map(x => x - 2)));
+  const maxN = Math.max(1, ...groups.map(g => g.rows.length)), top = niceMax(maxN);
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img',
-    'aria-label': 'Species per score band of width 5; the species table lists every value' });
+    'aria-label': (perScore ? 'Species per score' : 'Species per score band of width 5') + '; the species table lists every value' });
   const y = v => m.t + ph - (v / top) * ph;
   /* Colours come from the stylesheet (#hist .grid, .base, .bar, text), so they follow the tokens. */
   for (let i = 0; i <= 4; i++) {
@@ -390,31 +429,34 @@ function paintHist() {
     const t = sv('text', { x: m.l - 6, y: yy + 4, 'text-anchor': 'end' });
     t.textContent = Number.isInteger(v) ? n0(v) : v.toFixed(1); svg.append(t);
   }
-  for (let b = 0; b <= NBIN; b += 2) {
-    const t = sv('text', { x: m.l + b * slot, y: H - 8, 'text-anchor': 'middle' });
-    t.textContent = String(b * 5); svg.append(t);
+  for (let v = 0; v <= 100; v += 10) {
+    const t = sv('text', { x: X(v), y: H - 8, 'text-anchor': 'middle' });
+    t.textContent = String(v); svg.append(t);
   }
-  const tallest = bins.reduce((best, bn, i) => bn.length > bins[best].length ? i : best, 0);
-  bins.forEach((bn, b) => {
-    const n = bn.length; if (!n) return;
-    const x = m.l + b * slot + (slot - bw) / 2, yt = y(n), h = m.t + ph - yt, rad = Math.min(4, h, bw / 2);
-    const dim = state.f.bin != null && state.f.bin !== b;
+  const sel = state.f.bin && groups.some(g => g.key === state.f.bin.key) ? state.f.bin.key : null;
+  const tallest = groups.reduce((best, g, i) => g.rows.length > groups[best].rows.length ? i : best, 0);
+  groups.forEach((g, i) => {
+    const n = g.rows.length, x = X(g.at) - bw / 2, yt = y(n), h = m.t + ph - yt, rad = Math.min(4, h, bw / 2);
     const path = sv('path', { d: `M${x},${m.t + ph} V${yt + rad} Q${x},${yt} ${x + rad},${yt} H${x + bw - rad} Q${x + bw},${yt} ${x + bw},${yt + rad} V${m.t + ph} Z`,
-      class: 'bar' + (dim ? ' dim' : '') });
+      class: 'bar' + (sel && sel !== g.key ? ' dim' : '') });
     svg.append(path);
-    if (b === tallest) {
-      const t = sv('text', { x: x + bw / 2, y: yt - 5, 'text-anchor': 'middle', class: 'peak' });
+    if (i === tallest) {
+      const t = sv('text', { x: X(g.at), y: yt - 5, 'text-anchor': 'middle', class: 'peak' });
       t.textContent = n0(n); svg.append(t);
     }
-    const hit = sv('rect', { x: m.l + b * slot, y: m.t, width: slot, height: ph, class: 'bar-hit', tabindex: '0',
-      'data-tip': 'bin', 'data-bin': b, role: 'button', 'aria-label': `Score ${binLabel(b)}: ${n} species. Press to list them.` });
+    // The bar's hover and click area: its band, or half the way to a neighbour that sits closer.
+    const lo = Math.max(X(g.at) - band / 2, i ? (X(groups[i - 1].at) + X(g.at)) / 2 : -Infinity);
+    const hi = Math.min(X(g.at) + band / 2, i < groups.length - 1 ? (X(g.at) + X(groups[i + 1].at)) / 2 : Infinity);
+    const hit = sv('rect', { x: lo, y: m.t, width: hi - lo, height: ph, class: 'bar-hit', tabindex: '0', 'data-tip': 'bin',
+      'data-bin': i, 'data-key': g.key, role: 'button', 'aria-label': `Score ${g.label}: ${n} species. Press to list them.` });
     hit.addEventListener('mouseenter', () => path.classList.add('hot'));
     hit.addEventListener('mouseleave', () => path.classList.remove('hot'));
-    // The table sits above the chart (Fang, 2026-12-10): picking a band brings the table's filter row into view.
+    // The table sits above the chart (Fang, 2026-12-10): picking a bar brings the table's filter row into view.
     const pick = () => {
-      state.f.bin = state.f.bin === b ? null : b; paintHist(); applyFilters();
+      state.f.bin = state.f.bin && state.f.bin.key === g.key ? null : { key: g.key, label: g.label, test: g.test };
+      paintHist(); applyFilters();
       const card = $('species-card');
-      if (state.f.bin != null && card.getBoundingClientRect().top < 0)
+      if (state.f.bin && card.getBoundingClientRect().top < 0)
         card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
     hit.addEventListener('click', pick);
@@ -422,13 +464,17 @@ function paintHist() {
     svg.append(hit);
   });
   box.append(svg);
+  $('hist-what').textContent = (perScore ? 'Species per score.' : 'Species per score band (width 5).')
+    + ' Hover over a bar for its mix; click it to list those species in the table above.';
   $('hist-n').textContent = n0(ROWS.filter(r => r.sd != null).length) + ' species scored';
-  paintHist.bins = bins;
+  paintHist.groups = groups;
 }
 
 /* ---- table ---- */
 const COLS = [
-  { key: 'order', label: '#', cls: 'pc', title: 'The order of the prioritization results (labels, broadest gap first)' },
+  // Not "#": numbers 1, 2, 3 beside the scores read as a rank, which the page does not give (outside review,
+  // 2026-12-10; Fang's rename).
+  { key: 'order', label: 'Results order', cls: 'pc', title: 'The order of the prioritization results (labels, broadest gap first)' },
   { key: 'name', label: 'Species' },
   { key: 'nov', label: 'Phylogenetic novelty' },
   { key: 'st', label: 'Genome status' },
@@ -581,8 +627,8 @@ function buildFilters() {
   const present = (key, rank) => Object.keys(rank).filter(l => ROWS.some(r => r[key] === l));
   fill('f-nov', 'All novelty', present('nv', D.novRank).map(l => [l, l]));
   fill('f-st', 'All genome status', present('st', D.stRank).map(l => [l, l]));
-  fill('f-iu', 'All IUCN', [['threat', 'Threatened (CR, EN, VU, EW)'], ['nt-lc', 'NT or LC'], ['nodata', 'No IUCN data'],
-    ...['CR', 'EN', 'VU', 'NT', 'LC', 'EW', 'EX'].filter(c => ROWS.some(r => r.ic === c && r.h.iu)).map(c => ['=' + c, c])]);
+  fill('f-iu', 'All IUCN', [...['threat', 'nt-lc', 'nodata'].filter(g => IU_LABEL[g]).map(g => [g, IU_LABEL[g]]),
+    ...['CR', 'EN', 'VU', 'NT', 'LR/cd', 'LC', 'EW', 'EX'].filter(c => ROWS.some(r => r.ic === c && r.h.iu)).map(c => ['=' + c, c])]);
   const cls = new Map(); ROWS.forEach(r => cls.set(r.cl || '', (cls.get(r.cl || '') || 0) + 1));
   fill('f-cl', 'All classes', [...cls.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => [c, (c || '(none)') + ' (' + n + ')']));
   $('q').addEventListener('input', e => { state.f.q = e.target.value.trim().toLowerCase(); applyFilters(); });
@@ -596,14 +642,14 @@ function applyFilters() {
   ROWS.forEach(r => {
     let ok = (!f.nov || r.nv === f.nov) && (!f.st || r.st === f.st) && (!f.cl || (r.cl || '') === f.cl);
     if (ok && f.iu) ok = f.iu.startsWith('=') ? (r.ic === f.iu.slice(1) && r.h.iu) : r.iuGroup === f.iu;
-    if (ok && f.bin != null) ok = r.sd != null && binOf(r.sd) === f.bin;
+    if (ok && f.bin) ok = r.sd != null && f.bin.test(r.sd);
     if (ok && f.q) ok = [r.n, r.g, r.c, r.fa, r.or, r.cl].some(v => v && v.toLowerCase().includes(f.q));
     r.tr.style.display = ok ? '' : 'none'; if (ok) shown++;
   });
   $('count').textContent = 'Showing ' + n0(shown) + ' of ' + n0(ROWS.length);
   const chipEl = $('f-bin');
-  chipEl.style.display = f.bin != null ? 'inline-flex' : 'none';
-  $('f-bin-t').textContent = f.bin != null ? 'Score ' + binLabel(f.bin) : '';
+  chipEl.style.display = f.bin ? 'inline-flex' : 'none';
+  $('f-bin-t').textContent = f.bin ? 'Score ' + f.bin.label : '';
 }
 
 /* ---- recompute ---- */
@@ -633,19 +679,33 @@ function recompute(keepOrder) {
   cmpTh.textContent = state.cmp ? 'Score, ' + state.cmp : 'Score';
   paintHist();
   if (keepOrder) return;
+  if (state.f.bin && !paintHist.groups.some(g => g.key === state.f.bin.key)) state.f.bin = null;  // its bar is gone
   if (['score', 'basis', 'cmp', 'delta'].includes(state.sort.key) || state.sort.key.startsWith('e_')) applySort();
   applyFilters();
 }
 
 /* ---- tooltip ---- */
 const tip = $('tip');
+/* What each component adds to a score, in tenths, rounded so the parts add up to the score shown. Rounded
+   one by one, 33.3 + 33.3 + 0 read 66.6 beside a score of 66.7 (outside review, 2026-12-10). Largest
+   remainder: each part is rounded down, then the missing tenths go to the parts with the largest
+   remainders, the earlier component first on a tie. */
+function addsOf(r, A, sw) {
+  const exact = A.map(k => 1000 * state.w[k] * r.p[k] / (5 * sw));
+  const t = exact.map(x => Math.floor(x + 1e-9));
+  let left = r.s == null ? 0 : Math.round(r.s * 10 + 1e-9) - t.reduce((s, x) => s + x, 0);
+  exact.map((x, i) => [x - t[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1])
+    .forEach(([, i]) => { if (left > 0) { t[i]++; left--; } });
+  return Object.fromEntries(A.map((k, i) => [k, t[i]]));
+}
 function tipScore(r) {
   const L = listComponents(), A = L.filter(k => state.w[k] > 0), sw = A.reduce((s, k) => s + state.w[k], 0);
+  const adds = addsOf(r, A, sw);
   const rows = COMP.map(c => {
     const k = c.key, inL = L.includes(k), act = A.includes(k);
     const pts = !inL ? (c.entry ? 'no values typed' : 'not in list') : r.h[k] ? r.p[k] + ' of 5' : 'no data → 0';
     const pct = act ? pctText(state.w[k], sw) : '—';
-    const con = act ? (100 * state.w[k] * r.p[k] / (5 * sw)).toFixed(1) : '—';
+    const con = act ? (adds[k] / 10).toFixed(1) : '—';
     return el('tr', { class: act ? '' : 'muted' }, [el('td', { text: c.name }), el('td', { cls: 'r', text: pts }),
       el('td', { cls: 'r', text: pct }), el('td', { cls: 'r', text: con })]);
   });
@@ -653,7 +713,7 @@ function tipScore(r) {
     el('div', null, [el('span', { cls: 'big', text: fmt(r.sd) }), el('span', { cls: 'muted', text: '  basis ' + r.k + ' of ' + L.length })]),
     el('table', null, [el('thead', null, [el('tr', null, [el('th', { text: 'Component' }), el('th', { cls: 'r', text: 'Points' }),
       el('th', { cls: 'r', text: 'Share' }), el('th', { cls: 'r', text: 'Adds' })])]), el('tbody', null, rows)]),
-    el('div', { cls: 'muted', style: 'margin-top:6px', text: '"Adds" = share × points ÷ 5; they sum to the score.' })];
+    el('div', { cls: 'muted', style: 'margin-top:6px', text: '"Adds" = share × points ÷ 5, rounded so they sum to the score.' })];
 }
 function tipLabel(kind, r) {
   if (kind === 'iu') {
@@ -670,15 +730,16 @@ function tipLabel(kind, r) {
     kind === 'st' && r.pr ? el('div', { cls: 'muted', text: 'Projects: ' + r.pr }) : null,
     r.note && !r.h[kind] ? el('div', { cls: 'muted', style: 'margin-top:4px', text: r.note }) : null];
 }
-function tipBin(b) {
-  const bn = paintHist.bins[b] || [];
+function tipBin(i) {
+  const g = paintHist.groups[i];
+  if (!g) return [];
+  const bn = g.rows;
   const mix = (f, keys) => keys.map(k => [k, bn.filter(r => f(r) === k).length]).filter(x => x[1]);
   const block = (title, pairs) => el('div', { cls: 'mix', style: 'margin-top:6px' }, [el('div', { cls: 'muted', text: title }),
     ...pairs.map(([a, n]) => el('div', null, [el('span', { text: a }), el('span', { text: n0(n) })]))]);
-  const iuName = { threat: 'Threatened', 'nt-lc': 'NT or LC', ex: 'EX', nodata: 'No IUCN data' };
-  return [el('div', null, [el('span', { cls: 'key' }), el('b', { text: n0(bn.length) + ' species' }), el('span', { cls: 'muted', text: '  score ' + binLabel(b) })]),
+  return [el('div', null, [el('span', { cls: 'key' }), el('b', { text: n0(bn.length) + ' species' }), el('span', { cls: 'muted', text: '  score ' + g.label })]),
     block('Genome status', mix(r => r.st, Object.keys(D.stRank))),
-    block('IUCN', mix(r => r.iuGroup, Object.keys(iuName)).map(([k, n]) => [iuName[k], n])),
+    block('IUCN', mix(r => r.iuGroup, ['threat', 'nt-lc', 'ex', 'nodata']).map(([k, n]) => [IU_LABEL[k], n])),
     block('Phylogenetic novelty', mix(r => r.nv, Object.keys(D.novRank))),
     el('div', { cls: 'muted', style: 'margin-top:6px', text: 'Click to list these species.' })];
 }
@@ -722,6 +783,10 @@ window.__score = {
   rawScores: () => ROWS.map(r => r.s),
   basis: () => ROWS.map(r => r.k),
   components: () => listComponents(),
+  adds: () => {  // every row's hover parts, in tenths, for the components in use
+    const A = listComponents().filter(k => state.w[k] > 0), sw = A.reduce((s, k) => s + state.w[k], 0);
+    return ROWS.map(r => { const a = addsOf(r, A, sw); return A.map(k => a[k]); });
+  },
 };
 })();
 </script>
