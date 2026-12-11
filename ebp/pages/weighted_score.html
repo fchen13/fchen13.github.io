@@ -173,13 +173,11 @@ td.dl.zero{color:var(--paper-mute)}
 table.sp.show-pts .col-pts,table.sp.show-in .col-in,table.sp.show-cmp .col-cmp{display:table-cell}
 /* A list value: a whole number 0-5, as the host's inputs. Anything else is no data, outlined.
    With the boxes shown, the table tightens so that all three fit beside Score and Basis at 1,280 px:
-   headers may take two lines ("Bio-economy" breaks at its soft hyphen) and cells lose 4 px a side.
-   "Results order" (2026-12-10) is wider than "#" was, so the headers also drop their letter-spacing
-   and the boxes are 42 px wide, room for one digit and the spin buttons. */
-table.sp.show-in th{white-space:normal;vertical-align:bottom;letter-spacing:0}
-table.sp.show-in th,table.sp.show-in td{padding-left:6px;padding-right:6px}
+   headers may take two lines ("Bio-economy" breaks at its soft hyphen) and cells lose 3 px a side. */
+table.sp.show-in th{white-space:normal;vertical-align:bottom}
+table.sp.show-in th,table.sp.show-in td{padding-left:7px;padding-right:7px}
 td.in{padding-top:5px;padding-bottom:5px}
-td.in input{width:42px;font:inherit;font-size:13px;padding:4px 6px;background:var(--ink);border:1px solid var(--line);
+td.in input{width:48px;font:inherit;font-size:13px;padding:4px 6px;background:var(--ink);border:1px solid var(--line);
   border-radius:6px;color:var(--paper);text-align:right;font-variant-numeric:tabular-nums}
 td.in input:invalid{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 button.clear-entry{font:inherit;font-size:13px;font-weight:600;background:var(--ink-2);color:var(--paper-dim);
@@ -221,7 +219,7 @@ button.clear-entry:disabled{opacity:.55;cursor:default}
       <div class="pts"><div class=pt><h4>Phylogenetic novelty</h4><table><thead><tr><th>Value</th><th class=num>Points</th></tr></thead><tbody><tr><td>Phylum First</td><td class=num>5</td></tr><tr><td>Class First</td><td class=num>5</td></tr><tr><td>Order First</td><td class=num>5</td></tr><tr><td>Family First</td><td class=num>4</td></tr><tr><td>Genus First</td><td class=num>3</td></tr><tr><td>Species First</td><td class=num>2</td></tr><tr><td>Species Covered</td><td class=num>1</td></tr><tr><td>Not Determined <span class=nd>(no data)</span></td><td class=num>0</td></tr></tbody></table></div><div class=pt><h4>Genome status</h4><table><thead><tr><th>Value</th><th class=num>Points</th></tr></thead><tbody><tr><td>Open</td><td class=num>5</td></tr><tr><td>Below EBP Standard</td><td class=num>4</td></tr><tr><td>Sampled</td><td class=num>3</td></tr><tr><td>Being Sequenced</td><td class=num>2</td></tr><tr><td>Meets EBP Standard</td><td class=num>1</td></tr><tr><td>Species Not in GoaT <span class=nd>(no data)</span></td><td class=num>0</td></tr></tbody></table></div><div class=pt><h4>IUCN (global assessments only)</h4><table><thead><tr><th>Value</th><th class=num>Points</th></tr></thead><tbody><tr><td>CR (Critically Endangered)</td><td class=num>5</td></tr><tr><td>EW (Extinct in the Wild)</td><td class=num>4</td></tr><tr><td>EN (Endangered)</td><td class=num>4</td></tr><tr><td>VU (Vulnerable)</td><td class=num>3</td></tr><tr><td>NT (Near Threatened)</td><td class=num>2</td></tr><tr><td>LR/cd (Lower Risk / conservation dependent, retired in 2001)</td><td class=num>2</td></tr><tr><td>LC (Least Concern)</td><td class=num>1</td></tr><tr><td>EX (Extinct)</td><td class=num>0</td></tr><tr><td>DD (Data Deficient), NE (Not Evaluated), Not applicable <span class=nd>(no data)</span></td><td class=num>0</td></tr></tbody></table></div><div class=pt><h4>Bioeconomy, Biomedical, Other</h4><p class=fine>The list holder's own value, a whole number from 0 to 5. A blank or invalid value is no data.</p></div></div>
       <ul class="rules">
         <li><b>Basis</b> reads "k of n": n is the number of components the list has data for, k the number with data for this species. It shows how much of a score rests on missing data.</li>
-        <li><b>No rank is given.</b> Rows keep the order of the prioritization results until you sort a column.</li>
+        <li><b>No rank is given.</b> Rows keep the order of the prioritization results until you sort a column. Clicking its heading a third time restores that order.</li>
       </ul>
     </details>
   </section>
@@ -309,7 +307,7 @@ const ENTRY = COMP.filter(c => c.entry).map(c => c.key);
 const ENTERED = Object.fromEntries(ENTRY.map(k => [k, 0]));
 
 const state = { w: Object.assign({}, PRESETS['Equal']), cmp: '', showPts: false, showEntry: false,
-                sort: { key: 'order', dir: 1 }, f: { q: '', nov: '', st: '', iu: '', cl: '', bin: null } };
+                sort: { key: null, dir: 1 }, f: { q: '', nov: '', st: '', iu: '', cl: '', bin: null } };
 
 function listComponents() {
   return COMP.filter(c => c.entry ? ENTERED[c.key] > 0 : ANY[c.key]).map(c => c.key);
@@ -472,9 +470,8 @@ function paintHist() {
 
 /* ---- table ---- */
 const COLS = [
-  // Not "#": numbers 1, 2, 3 beside the scores read as a rank, which the page does not give (outside review,
-  // 2026-12-10; Fang's rename).
-  { key: 'order', label: 'Results order', cls: 'pc', title: 'The order of the prioritization results (labels, broadest gap first)' },
+  // No column for the results' order (Fang, 2026-12-11): it repeated what the two labels say. The table opens
+  // in that order, and a third click on a sorted heading brings it back (sortBy).
   { key: 'name', label: 'Species' },
   { key: 'nov', label: 'Phylogenetic novelty' },
   { key: 'st', label: 'Genome status' },
@@ -520,7 +517,7 @@ function buildTable() {
       r.inp[k] = inp;
       return el('td', { cls: 'in col-in' }, [inp]);
     });
-    r.tr = el('tr', null, [el('td', { cls: 'pc', text: String(r.i + 1) }), nm,
+    r.tr = el('tr', null, [nm,
       el('td', { 'data-tip': 'nov', 'data-i': r.i }, [chip('nov', r.nv)]),
       el('td', { 'data-tip': 'st', 'data-i': r.i }, [chip('st', r.st)]),
       iu, el('td', { text: r.cl }), pc('nov'), pc('st'), pc('iu'),
@@ -587,7 +584,6 @@ function loadEntries() {
 }
 function sortValue(r, key) {
   switch (key) {
-    case 'order': return r.i;
     case 'name': return r.n.toLowerCase();
     case 'nov': return D.novRank[r.nv];
     case 'st': return D.stRank[r.st];
@@ -604,14 +600,19 @@ function sortValue(r, key) {
   return 0;
 }
 const DESC_FIRST = new Set(['score', 'basis', 'cmp', 'delta', 'p_nov', 'p_st', 'p_iu', ...ENTRY.map(k => 'e_' + k)]);
+/* A heading's first click sorts, the second reverses, the third restores the order of the
+   prioritization results (key null), which is the order the table opens in. */
 function sortBy(key) {
-  if (state.sort.key === key) state.sort.dir = -state.sort.dir;
-  else state.sort = { key, dir: DESC_FIRST.has(key) ? -1 : 1 };
+  const first = DESC_FIRST.has(key) ? -1 : 1;
+  if (state.sort.key !== key) state.sort = { key, dir: first };
+  else if (state.sort.dir === first) state.sort.dir = -first;
+  else state.sort = { key: null, dir: 1 };
   applySort();
 }
 function applySort() {
   const { key, dir } = state.sort;
   const order = ROWS.slice().sort((a, b) => {
+    if (key == null) return a.i - b.i;
     const va = sortValue(a, key), vb = sortValue(b, key);
     return (va < vb ? -1 : va > vb ? 1 : 0) * dir || a.i - b.i;
   });
@@ -680,7 +681,8 @@ function recompute(keepOrder) {
   paintHist();
   if (keepOrder) return;
   if (state.f.bin && !paintHist.groups.some(g => g.key === state.f.bin.key)) state.f.bin = null;  // its bar is gone
-  if (['score', 'basis', 'cmp', 'delta'].includes(state.sort.key) || state.sort.key.startsWith('e_')) applySort();
+  const sk = state.sort.key;  // null: the results order, which no score changes
+  if (sk && (['score', 'basis', 'cmp', 'delta'].includes(sk) || sk.startsWith('e_'))) applySort();
   applyFilters();
 }
 
